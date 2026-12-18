@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ["android/**", ".github/workflows/android.yml"]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,3 +39,10 @@ jobs:
         run: cp android/app/build/outputs/apk/release/app-release.apk jeju-dasil.apk
       - uses: actions/upload-artifact@v4
         with: { name: jeju-dasil-apk, path: jeju-dasil.apk }
+      # 로그인 없이 누구나 받을 수 있게 공개 릴리스(app)에 올려요. 주소는 늘 같아요:
+      # https://github.com/kminsu991/jeju-dasil/releases/download/app/jeju-dasil.apk
+      - name: 공개 다운로드 링크에 올리기
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "제주다실 안드로이드 앱" --notes "제주다실 안드로이드 앱(APK)입니다. 받는 곳: https://jeju-dasil.vercel.app/app.html" --target main
+          gh release upload app jeju-dasil.apk --clobber

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주다실 앱 받기</title>
+<meta name="description" content="제주 찻집 안내 제주다실을 안드로이드 앱으로 받아 보세요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="제주다실">
+<meta property="og:title" content="제주다실 앱 받기">
+<meta property="og:description" content="제주 찻집 32곳 안내와 차 추천 도우미를 앱으로 써 보세요. (안드로이드)">
+<meta property="og:url" content="https://jeju-dasil.vercel.app/app.html">
+<meta property="og:image" content="https://jeju-dasil.vercel.app/slides/share.png">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f3f4ef; --sea:#2c4650; --deep:#213740; --gold:#e0ab35; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--deep); font-family:'IBM Plex Sans KR',sans-serif; line-height:1.6 }
+  header { background:var(--deep); color:var(--paper); padding:16px 20px }
+  header a { color:var(--paper); text-decoration:none; font-family:'Gowun Batang',serif; font-size:22px; font-weight:700 }
+  main { max-width:520px; margin:0 auto; padding:32px 20px 48px; text-align:center }
+  .icon { width:96px; height:96px; border-radius:24px; background:var(--deep); display:inline-grid; place-items:center }
+  h1 { font-family:'Gowun Batang',serif; font-size:30px; margin:16px 0 4px }
+  .sub { color:#4a5a60; margin:0 0 28px }
+  .btn { display:block; width:100%; padding:16px; border-radius:14px; font-size:18px; font-weight:600; text-decoration:none; border:0; cursor:pointer; font-family:inherit; margin:0 0 12px }
+  .main-btn { background:var(--gold); color:var(--deep) }
+  .line-btn { background:transparent; color:var(--deep); border:2px solid var(--deep) }
+  .note { background:#fff8e6; border:1px solid #ead9a8; border-radius:12px; padding:14px 16px; text-align:left; font-size:15px; margin:0 0 20px }
+  .note[hidden] { display:none }
+  .qr { background:#fbfbf8; border:1px solid #dfe3dc; border-radius:16px; padding:20px; margin:28px 0 }
+  .qr img { width:200px; height:200px }
+  .qr p { margin:8px 0 0; color:#4a5a60; font-size:15px }
+  ol { text-align:left; padding-left:22px; color:#4a5a60; font-size:15px }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--deep); color:var(--paper); padding:10px 18px; border-radius:20px; font-size:15px; opacity:0; transition:opacity .2s }
+  .toast.on { opacity:1 }
+  .web { color:var(--sea); font-size:15px }
+</style>
+</head>
+<body>
+<header><a href="index.html">제주다실</a></header>
+<main>
+  <div class="icon" aria-hidden="true">
+    <svg width="64" height="64" viewBox="0 0 108 108"><path d="M46 30c-4 4 4 7 0 12M56 28c-4 5 4 8 0 14M66 30c-4 4 4 7 0 12" fill="none" stroke="#e0ab35" stroke-width="3" stroke-linecap="round"/><path d="M32 48h44c0 14-8 24-22 24S32 62 32 48z" fill="#f3f4ef"/><path d="M75 52c8 0 8 10-1 10" fill="none" stroke="#f3f4ef" stroke-width="4"/><path d="M30 76h48c0 3-3 4-6 4H36c-3 0-6-1-6-4z" fill="#f3f4ef"/></svg>
+  </div>
+  <h1>제주다실 앱</h1>
+  <p class="sub">제주 찻집 32곳 안내와 차 추천 도우미를<br>휴대폰 앱으로 써 보세요. (안드로이드)</p>
+
+  <p class="note" id="kakao" hidden>카카오톡 안에서는 앱 파일이 받아지지 않을 수 있어요. 아래 <b>다른 브라우저로 열기</b>를 누른 뒤 받아 주세요.</p>
+  <p class="note" id="ios" hidden>아이폰에서는 앱을 설치할 수 없어요. 대신 <a href="index.html">웹으로 바로 쓰기</a>를 이용해 주세요.</p>
+
+  <a class="btn main-btn" id="dl" href="https://github.com/kminsu991/jeju-dasil/releases/download/app/jeju-dasil.apk">안드로이드 앱 받기 (APK)</a>
+  <a class="btn line-btn" id="ext" href="#" hidden>다른 브라우저로 열기</a>
+  <button class="btn line-btn" id="share" type="button">카카오톡 등으로 공유하기</button>
+  <a class="web" href="index.html">설치 없이 웹으로 쓰기 →</a>
+
+  <div class="qr">
+    <img src="app-qr.svg" alt="이 페이지로 오는 QR 코드">
+    <p>컴퓨터에서 보고 있다면 휴대폰 카메라로 찍어 주세요.</p>
+  </div>
+
+  <ol>
+    <li>'안드로이드 앱 받기'를 눌러 jeju-dasil.apk 파일을 받아요.</li>
+    <li>받은 파일을 눌러 설치해요. '출처를 알 수 없는 앱' 설치를 물으면 허용해 주세요.</li>
+    <li>홈 화면의 찻잔 아이콘 '제주다실'을 눌러 시작해요.</li>
+  </ol>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+  const PAGE = "https://jeju-dasil.vercel.app/app.html";
+  const ua = navigator.userAgent;
+  const toast = t => { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2000); };
+  if (/KAKAOTALK/i.test(ua)) {
+    document.getElementById("kakao").hidden = false;
+    const ext = document.getElementById("ext");
+    ext.hidden = false;
+    ext.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(PAGE);
+  }
+  if (/iPhone|iPad|iPod/i.test(ua)) { document.getElementById("ios").hidden = false; document.getElementById("dl").hidden = true; }
+  document.getElementById("share").onclick = async () => {
+    const data = { title: "제주다실 앱", text: "제주 찻집 안내 앱 '제주다실'이에요. 여기서 받을 수 있어요.", url: PAGE };
+    if (navigator.share) { try { await navigator.share(data); } catch (e) { } return; }
+    try { await navigator.clipboard.writeText(data.text + " " + PAGE); toast("링크를 복사했어요. 카카오톡에 붙여 넣어 보내세요."); }
+    catch (e) { prompt("이 링크를 복사해서 보내세요", PAGE); }
+  };
+</script>
+</body>
+</html>
