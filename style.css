@@ -182,3 +182,4 @@ legend{font:700 21px/1.4 var(--serif);padding:0;margin-bottom:10px}
 @keyframes ripple{to{transform:translateX(70px)}}
 @keyframes mist{from{opacity:.15;transform:translateY(8px)}to{opacity:.75;transform:translateY(-4px)}}
 @media(max-width:480px){.pick-row+.pick-row .reach{margin-left:106px}}
+.chat-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:600;text-decoration:none;box-shadow:0 4px 14px #0003}
