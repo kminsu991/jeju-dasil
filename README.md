@@ -13,7 +13,10 @@
 
 제주 도민이 찻집을 찾는 안내 웹입니다. 찻집 32곳이 있고, 한국어와 영어로 볼 수 있습니다.
 
-- 웹: https://kminsu991.github.io/jeju-dasil/
+- 웹 (Vercel): https://jeju-dasil.vercel.app
+- 안드로이드 앱 받기: https://jeju-dasil.vercel.app/app.html
+- 기획서: [기획서.md](기획서.md)
+- 웹 (GitHub Pages): https://kminsu991.github.io/jeju-dasil/
 - 영어로 열기: https://kminsu991.github.io/jeju-dasil/?lang=en
 - 발표자료: https://kminsu991.github.io/jeju-dasil/presentation.html
 - 저장소: https://github.com/kminsu991/jeju-dasil (공개, `main`)
