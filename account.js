@@ -1,21 +1,85 @@
-/* 가입·로그인과 내 추천 기록 (시험 중). 내 컴퓨터의 테스트 서버(http://localhost:8123)로 열 때만 켜지고, 공개된 웹에서는 아무것도 하지 않아요.
+/* 가입·로그인과 내 추천 기록. 가입자와 기록은 Supabase(데이터베이스 서비스)에 저장해요.
    - 처음 화면에서 '로그인 없이 쓰기' / '로그인하고 쓰기'를 골라요.
-   - 가입은 아이디와 비밀번호만 받아요. 비밀번호는 서버가 되돌릴 수 없는 해시(PBKDF2-SHA256)로 바꿔 users.json 에 저장해요.
-   - 로그인하면 차 도우미의 코스 카드와 오늘의 추천 결과를 서버의 records.json 에 남겨요(날짜·시간, 조건, 찻집과 이유).
-     '내 추천 기록'에서 목록을 보고, 하나를 열어 자세히 보고, 지울 수 있어요. 로그인 없이 쓰면 서버로 아무것도 보내지 않아요.
-   - 브라우저에는 로그인 쿠키(자바스크립트가 읽지 못하는 HttpOnly)와, 이번 창에서 '로그인 없이 쓰기'를 골랐다는 표시만 남아요. */
+   - 가입은 아이디와 비밀번호만 받아요. Supabase Auth 에는 '아이디@jeju-dasil.invalid' 형태의 가짜 이메일로 넣어요(메일은 가지 않아요).
+     비밀번호는 Supabase 가 되돌릴 수 없는 해시(bcrypt)로 저장해요.
+   - 로그인하면 차 도우미의 코스 카드와 오늘의 추천 결과를 records 표에 남겨요(날짜·시간, 조건, 찻집과 이유).
+     '내 추천 기록'에서 목록을 보고, 하나를 열어 자세히 보고, 지울 수 있어요. 로그인 없이 쓰면 아무것도 보내지 않아요.
+   - 여기에는 공개용 키(publishable)만 있어요. 이 키로는 접근 규칙(RLS) 때문에 자기 기록만 읽고 쓸 수 있어요.
+     관리자용 키(secret / service_role)는 절대 이 파일이나 저장소에 넣지 마세요. 표와 규칙은 supabase.sql 에 있어요.
+   - 브라우저에는 로그인 정보(localStorage 'jd_auth')와, 이번 창에서 '로그인 없이 쓰기'를 골랐다는 표시만 남아요. */
 (() => {
   window.saveRecord = () => null; window.markChosen = () => {};
-  if (location.origin !== "http://localhost:8123") return;
+  const SB = "https://qykmirgkbrsjrxyceuwe.supabase.co", KEY = "sb_publishable_FZO_cpYqUG2VzxtjO4Yy5A_mXEjJ9g2", MAIL = "@jeju-dasil.invalid";
 
   const T = (ko, en) => document.documentElement.lang === "en" ? en : ko;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = (v) => { try { return v === undefined ? sessionStorage.getItem("jd_mode") : sessionStorage.setItem("jd_mode", v); } catch { return null; } };
-  const api = async (path, body, method) => {
+  const auth = (v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem("jd_auth") || "null"); v ? localStorage.setItem("jd_auth", JSON.stringify(v)) : localStorage.removeItem("jd_auth"); } catch { return null; } };
+  const cut = (s, n) => s == null || s === "" ? null : String(s).slice(0, n);
+
+  // Supabase 에 요청을 보내요. 로그인했으면 그 사람의 토큰을 함께 보내서, 접근 규칙이 그 사람 것만 열어 줘요.
+  async function call(path, { method = "GET", body, token, prefer } = {}) {
+    const h = { apikey: KEY };
+    if (body) h["Content-Type"] = "application/json";
+    if (token) h.Authorization = "Bearer " + token;
+    if (prefer) h.Prefer = prefer;
     try {
-      const r = await fetch("/api/" + path, body || method ? { method: method || "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined } : {});
-      return { status: r.status, ...(await r.json().catch(() => ({}))) };
-    } catch { return { status: 0, error: "net" }; }
+      const r = await fetch(SB + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+      const t = await r.text(); let data = null; try { data = t ? JSON.parse(t) : null; } catch { }
+      return { status: r.status, data };
+    } catch { return { status: 0, data: null }; }
+  }
+  const keep = d => d?.access_token ? (auth({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at || (Date.now() / 1000 + (d.expires_in || 3600)), id: (d.user?.email || "").split("@")[0] }), auth()) : null;
+  // 토큰이 곧 끝나면 새로 받아요. 받지 못하면 로그아웃 상태로 돌아가요.
+  async function token() {
+    const s = auth(); if (!s) return null;
+    if (s.expires_at * 1000 - 60000 > Date.now()) return s.access_token;
+    const r = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: s.refresh_token } });
+    if (r.status === 200 && keep(r.data)) return auth().access_token;
+    if (r.status !== 0) auth(null);
+    return null;
+  }
+  const code = r => {
+    const d = r.data || {}, c = d.error_code || d.code || "", m = String(d.msg || d.message || d.error_description || "");
+    if (r.status === 0) return "net";
+    if (r.status === 429 || c === "over_request_rate_limit") return "locked";
+    if (c === "user_already_exists" || /already registered/i.test(m)) return "id_taken";
+    if (c === "weak_password") return "pw_rule";
+    if (c === "invalid_credentials" || /invalid login/i.test(m)) return "wrong";
+    if (/record_limit/.test(m)) return "full";
+    if (r.status === 401 || c === "PGRST301" || /JWT/i.test(m)) return "need_login";
+    return "etc";
+  };
+  const row = x => ({ id: x.id, at: x.created_at, from: x.source, by: x.method, conditions: { move: x.cond_move, time: x.cond_time, who: x.cond_who, area: x.cond_area, extra: x.cond_extra || [] }, places: x.places || [], memo: x.memo, chosen: x.chosen });
+  // 화면에서 쓰는 요청들. 결과는 예전 테스트 서버와 같은 모양({ id } / { records } / { ok } / { error })으로 돌려줘요.
+  const api = async (path, body, method) => {
+    if (path === "signup" || path === "login") {
+      const r = await call(path === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", { method: "POST", body: { email: body.id + MAIL, password: body.pw } });
+      const s = r.status === 200 && keep(r.data);
+      return s ? { id: s.id } : { error: code(r) };
+    }
+    if (path === "logout") { const t = auth()?.access_token; auth(null); if (t) await call("/auth/v1/logout", { method: "POST", token: t }); return { ok: true }; }
+    if (path === "me") return { id: (await token()) ? auth().id : null };
+    const t = await token(); if (!t) return { error: "need_login" };
+    let r;
+    if (path === "records" && !body) {
+      r = await call("/rest/v1/records?select=*&order=created_at.desc&limit=100", { token: t });
+      return r.status === 200 ? { records: r.data.map(row) } : { error: code(r) };
+    }
+    if (path === "records") {
+      const c = body.conditions || {};
+      r = await call("/rest/v1/records?select=id", { method: "POST", token: t, prefer: "return=representation", body: {
+        source: body.from, method: body.by, cond_move: cut(c.move, 30), cond_time: cut(c.time, 30), cond_who: cut(c.who, 30), cond_area: cut(c.area, 30),
+        cond_extra: (c.extra || []).filter(Boolean).slice(0, 8).map(x => cut(x, 30)),
+        places: (body.places || []).slice(0, 3).map(p => ({ order: p.order, id: p.id, name: cut(p.name, 40), reason: cut(p.reason, 200) })),
+        memo: cut(body.memo, 300) } });
+      return r.status === 201 && r.data?.[0] ? { id: r.data[0].id } : { error: code(r) };
+    }
+    const [, id, chosen] = path.match(/^records\/([0-9a-f-]{36})(\/chosen)?$/) || [];
+    if (!id) return { error: "etc" };
+    r = await call("/rest/v1/records?id=eq." + id + "&select=id", chosen ? { method: "PATCH", token: t, prefer: "return=representation", body: { chosen: true } } : { method: method || "DELETE", token: t, prefer: "return=representation" });
+    if (r.status !== 200) return { error: code(r) };
+    return r.data?.length ? { ok: true } : { error: "not_found" }; // 남의 기록이나 이미 지운 기록은 규칙 때문에 0개로 돌아와요
   };
   const ERR = {
     id_rule: ["아이디는 영어 소문자, 숫자, _ 로 4~20자로 써 주세요.", "Use 4–20 lowercase letters, numbers or _ for your ID."],
@@ -26,11 +90,14 @@
     same: ["두 비밀번호가 서로 달라요.", "The two passwords do not match."],
     need_login: ["로그인이 풀렸어요. 다시 로그인해 주세요.", "You were logged out. Please log in again."],
     not_found: ["이미 지워진 기록이에요.", "This record was already deleted."],
-    net: ["서버에 연결하지 못했어요. 테스트 서버가 켜져 있는지 확인해 주세요.", "Could not reach the server."]
+    full: ["기록은 100개까지 남아요. 지난 기록을 지우면 다시 남길 수 있어요.", "You can keep up to 100 records. Delete old ones to save more."],
+    net: ["서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.", "Could not reach the server. Check your connection."]
   };
   const err = code => T(...(ERR[code] || ["잠시 뒤에 다시 해 주세요.", "Please try again later."]));
   const FROM = { chat: ["차 도우미", "Tea helper"], today: ["오늘의 추천", "Today's picks"] }, BY = { ai: ["AI가 고름", "Picked by AI"], rule: ["규칙으로 고름", "Picked by rules"] };
-  const when = at => { const [d, t] = at.split("T"), [, mo, da] = d.split("-"); return `${+mo}/${+da} ${t.slice(0, 5)}`; };
+  const two = n => String(n).padStart(2, "0"), hm = d => `${two(d.getHours())}:${two(d.getMinutes())}`;
+  const when = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`; };
+  const full = at => { const d = new Date(at); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${hm(d)}`; };
   const condText = c => [c.move, c.time, c.who, c.area].filter(Boolean).join(" · ") || T("조건 없음", "No conditions");
 
   let me = null, view = "choose", cache = [];
@@ -97,7 +164,7 @@
     } else if (v === "one") { // 기록 하나 자세히 + 지우기
       const x = one, c = x.conditions, none = T("말하지 않음", "Not given");
       const rows = [[T("이동수단", "Getting around"), c.move], [T("가능한 시간", "Time"), c.time], [T("동행", "With"), c.who], [T("지역", "Area"), c.area], [T("그 밖에", "Other"), (c.extra || []).join(", ")]];
-      dlg.innerHTML = `<div class="acct-in"><p class="when">${x.at.replace("T", " ").slice(0, 16)} · ${T(...FROM[x.from])} · ${T(...BY[x.by])}</p>
+      dlg.innerHTML = `<div class="acct-in"><p class="when">${full(x.at)} · ${T(...FROM[x.from])} · ${T(...BY[x.by])}</p>
         <h2 id="acctTitle">${esc(x.places.map(p => p.name).join(" → "))}</h2>${x.chosen ? `<p class="ok">${T("이 코스로 정했어요", "You chose this course")}</p>` : ""}
         <h3>${T("내가 말한 조건", "My conditions")}</h3><dl class="conds">${rows.map(([k, v]) => `<dt>${k}</dt><dd${v ? "" : ' class="none"'}>${esc(v || none)}</dd>`).join("")}</dl>
         <h3>${T("추천된 찻집과 이유", "Picks and reasons")}</h3><ol class="stops">${x.places.map(p => `<li><b>${esc(p.name)}</b><span>${esc(p.reason || T("이유가 남아 있지 않아요.", "No reason saved."))}</span></li>`).join("")}</ol>
