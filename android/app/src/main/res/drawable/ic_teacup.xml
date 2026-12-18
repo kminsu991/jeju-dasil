@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 제주다실 아이콘: 바다색 바탕에 종이색 찻잔, 노란 김 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#E0AB35" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M46,30 C42,34 50,37 46,42 M56,28 C52,33 60,36 56,42 M66,30 C62,34 70,37 66,42" />
+    <path android:fillColor="#F3F4EF" android:pathData="M32,48 L76,48 C76,62 68,72 54,72 C40,72 32,62 32,48 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#F3F4EF" android:strokeWidth="4"
+        android:pathData="M75,52 C83,52 83,62 74,62" />
+    <path android:fillColor="#F3F4EF" android:pathData="M30,76 L78,76 C78,79 75,80 72,80 L36,80 C33,80 30,79 30,76 Z" />
+</vector>
