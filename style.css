@@ -184,3 +184,34 @@ legend{font:700 21px/1.4 var(--serif);padding:0;margin-bottom:10px}
 @media(max-width:480px){.pick-row+.pick-row .reach{margin-left:106px}}
 .chat-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:600;text-decoration:none;box-shadow:0 4px 14px #0003}
 .chat-fab[hidden]{display:none}
+/* 가입·로그인 (테스트 서버에서만) */
+.acct-btn{display:inline-flex;align-items:center;gap:6px;align-self:center;min-height:44px;margin-left:8px;padding:0 12px;border:1px solid #8fa5a8;border-radius:6px;background:none;color:var(--paper);font:inherit;white-space:nowrap;cursor:pointer}
+.acct-btn:hover{background:var(--sea)}.acct-btn.in{border-color:var(--gold);color:var(--gold)}
+@media(max-width:640px){.acct-btn{margin-left:6px;padding:0 9px}.acct-btn .t{display:none}.brand,nav a{white-space:nowrap}}
+@media(max-width:390px){nav a{padding:10px 4px;font-size:14px}#lang{padding:0 7px;font-size:14px}.brand{font-size:19px}}
+.acct{width:min(440px,calc(100vw - 24px))}
+.acct-in{display:flex;flex-direction:column;gap:12px;padding:26px 24px 22px}
+.acct h2{font:700 23px/1.35 var(--serif);margin:0 0 4px}
+.acct .way{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;padding:16px 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.acct .way b{font-size:17px}.acct .way span{color:var(--soft);font-size:14px}
+.acct .way.main{background:var(--sea);border-color:var(--sea);color:var(--paper)}.acct .way.main span{color:#d8e0dc}
+.acct .way:focus-visible,.acct .tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.acct .tabs{display:flex;border-bottom:1px solid var(--line)}
+.acct .tabs button{flex:1;font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:10px;color:var(--soft);cursor:pointer}
+.acct .tabs [aria-selected="true"]{color:var(--ink);border-color:var(--gold)}
+.acct label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.acct input{font:inherit;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.acct .hint{margin:-6px 0 0;color:var(--soft);font-size:13px}
+.acct .note{margin:0;color:var(--soft);font-size:13px}.acct .note:empty,.acct .miss:empty{display:none}
+.acct .ok{margin:0;color:var(--ok);font-weight:600}
+.acct .btn{width:100%}.acct .go{display:flex;gap:8px}.acct .go .btn{flex:1}
+.acct .recs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.acct .recs button{width:100%;display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;padding:11px 13px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
+.acct .recs button:hover{border-color:var(--sea)}.acct .recs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.acct .when{font-size:12px;color:var(--soft);margin:0}.acct .when em{font-style:normal;color:var(--ok);font-weight:600}
+.acct .recs .cond{font-size:13px;color:var(--soft)}
+.acct h3{font-size:15px;margin:6px 0 -4px}
+.acct .conds{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.acct .conds dt{color:var(--soft)}.acct .conds dd{margin:0;font-weight:600}.acct .conds dd.none{font-weight:400;color:var(--soft)}
+.acct .stops{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}.acct .stops li span{display:block;color:var(--soft);font-size:14px}
+.acct .btn.danger{color:#a03a22;border-color:#a03a22}.acct .confirm{padding:12px 14px;border:1px solid #a03a22;border-radius:6px}.acct .confirm p{margin:0 0 10px}
