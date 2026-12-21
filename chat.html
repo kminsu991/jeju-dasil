@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>차 추천 도우미 · 제주다실</title>
+<title>AI 차 추천 도우미 · 제주다실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-/* 차 추천 도우미 대화창. 내 컴퓨터 테스트 서버(http://localhost:8123)로 열 때만 답합니다. */
+/* AI 차 추천 도우미 대화창. 내 컴퓨터 테스트 서버(http://localhost:8123)로 열 때만 답합니다. */
 body{display:flex;flex-direction:column;height:100dvh}
 .chat-head{flex:none;padding:18px max(20px,2vw) 14px;background:var(--sea);color:var(--paper)}
 .chat-head h1{font-size:clamp(24px,3vw,32px)}
@@ -63,7 +63,7 @@ body{display:flex;flex-direction:column;height:100dvh}
   <nav><a href="index.html">찻집 찾기</a><a href="index.html#today">오늘의 추천</a></nav>
 </header>
 <div class="chat-head">
-  <h1>차 추천 도우미</h1>
+  <h1>AI 차 추천 도우미</h1>
   <p>제주다실에 저장된 찻집 32곳의 정보로만 답해요.</p>
 </div>
 
@@ -269,7 +269,7 @@ async function talk(question) {
   } finally { busy = false; send.disabled = false; q.focus(); }
 }
 
-add("bot", "안녕하세요, 차 추천 도우미예요. 궁금한 찻집을 물어보세요.");
+add("bot", "안녕하세요, AI 차 추천 도우미예요. 궁금한 찻집을 물어보세요.");
 if (!ON) { add("bot", "지금은 AI가 연결되어 있지 않아요. 몇 가지만 물어보고 찻집 코스를 골라 드릴게요."); quick(["코스 고르기 시작"]); }
 $("f").addEventListener("submit", e => { e.preventDefault(); talk(q.value.trim()); });
 q.focus();
