@@ -139,6 +139,12 @@
   const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   const label = () => { const t = me ? T("내 추천 기록", "My picks") : T("로그인", "Log in"); btn.innerHTML = ICON + `<span class="t">${t}</span>`; btn.setAttribute("aria-label", t); btn.classList.toggle("in", !!me); };
 
+  // 첫 화면으로: 제주다실 첫 화면(index.html)에서는 맨 위 찻집 찾기 화면, 차 도우미(chat.html)에서는 그 자리에 머물러요
+  function home() {
+    if (/chat\.html$/.test(location.pathname)) return;
+    if (location.hash) location.hash = "";
+    scrollTo(0, 0);
+  }
   function show(v, msg = "", one = null) {
     view = v;
     if (v === "choose") {
@@ -172,7 +178,8 @@
         go.disabled = true; say.textContent = "";
         const r = await api(up ? "signup" : "login", { id, pw });
         go.disabled = false;
-        if (r.id) { me = r.id; store("login"); label(); tell("login"); show("mine", up ? T("가입했어요. 이제부터 추천 기록이 남아요.", "Signed up. Your picks will be saved from now on.") : T("로그인했어요.", "Logged in.")); }
+        // 로그인·가입하면 '내 추천 기록' 창을 띄우지 않고 바로 첫 화면으로 가요 (기록은 위 메뉴의 아이디 단추로 봐요)
+        if (r.id) { me = r.id; store("login"); label(); tell("login"); dlg.close(); home(); }
         else say.textContent = err(r.error);
       };
       dlg.querySelector("#aId").focus();
