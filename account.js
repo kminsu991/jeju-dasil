@@ -11,7 +11,38 @@
   window.saveRecord = () => null; window.markChosen = () => {};
   const SB = "https://qykmirgkbrsjrxyceuwe.supabase.co", KEY = "sb_publishable_FZO_cpYqUG2VzxtjO4Yy5A_mXEjJ9g2", MAIL = "@jeju-dasil.invalid";
 
-  const T = (ko, en) => document.documentElement.lang === "en" ? en : ko;
+  // 화면 언어(app.js가 정함)에 맞는 글. 중국어·일본어는 아래 사전에서 영어 글로 찾아요. 없으면 영어로 보여요.
+  const ZH = {
+    "4–20 lowercase letters, numbers or _": "4~20 位小写英文字母、数字或 _", "8–64 characters": "8~64 个字符", "Area": "地区", "Back to list": "返回列表", "Back": "返回",
+    "Cancel": "取消", "Chosen": "已选定", "Close": "关闭", "Confirm password": "确认密码", "Could not reach the server. Check your connection.": "无法连接服务器，请检查网络。",
+    "Delete this record": "删除这条记录", "Delete this record? This cannot be undone.": "要删除这条记录吗？删除后无法恢复。", "Delete": "删除", "Getting around": "交通方式",
+    "How would you like to use Jeju Dasil?": "你想怎样使用济州茶室？", "ID": "账号", "Loading…": "正在加载…", "Log in and use": "登录后使用", "Log in": "登录", "Log out": "退出登录",
+    "Logged in.": "已登录。", "My conditions": "我说的条件", "My picks": "我的推荐记录", "No conditions": "没有条件", "No picks yet. Get a course from the tea helper or today's picks.": "还没有推荐记录。在选茶助手里获得路线，或使用今日推荐后会保存在这里。",
+    "No reason saved.": "没有保存推荐理由。", "Not given": "未说明", "Other": "其他", "Password": "密码", "Picked by AI": "AI 推荐", "Picked by rules": "按规则推荐", "Picks and reasons": "推荐的茶馆和理由",
+    "Please try again later.": "请稍后再试。", "Record deleted.": "记录已删除。", "Sign up and start": "注册并开始", "Sign up": "注册", "Signed up. Your picks will be saved from now on.": "注册成功。从现在起会保存你的推荐记录。",
+    "Start right away. Nothing is saved.": "马上开始使用，不保存任何记录。", "Tea helper": "选茶助手", "That ID is taken. Please try another.": "这个账号已被使用，请换一个。",
+    "The ID or password is not correct.": "账号或密码不正确。", "The two passwords do not match.": "两次输入的密码不一致。", "This record was already deleted.": "这条记录已被删除。", "Time": "可用时间",
+    "Today's picks": "今日推荐", "Too many tries. Please wait a minute.": "尝试次数过多，请稍后再试。", "Use 4–20 lowercase letters, numbers or _ for your ID.": "账号请使用 4~20 位小写英文字母、数字或 _。",
+    "Use 8–64 characters for your password.": "密码请使用 8~64 个字符。", "Use without logging in": "不登录直接使用", "We never ask for your name, phone or email. Your password is stored only as a one-way hash.": "我们不会询问你的姓名、电话或邮箱。密码只以无法还原的哈希形式保存。",
+    "With": "同行", "You can keep up to 100 records. Delete old ones to save more.": "最多可保存 100 条记录。删除旧记录后可以继续保存。", "You chose this course": "你选定了这条路线",
+    "You were logged out. Please log in again.": "登录已失效，请重新登录。", "Your tea helper courses and today's picks are saved.": "会保存选茶助手的路线和今日推荐的结果。"
+  };
+  const JA = {
+    "4–20 lowercase letters, numbers or _": "英小文字・数字・_ で4〜20文字", "8–64 characters": "8〜64文字", "Area": "エリア", "Back to list": "一覧に戻る", "Back": "戻る",
+    "Cancel": "やめる", "Chosen": "決定", "Close": "閉じる", "Confirm password": "パスワード（確認）", "Could not reach the server. Check your connection.": "サーバーにつながりませんでした。接続を確認してください。",
+    "Delete this record": "この記録を消す", "Delete this record? This cannot be undone.": "この記録を消しますか？消すと元に戻せません。", "Delete": "消す", "Getting around": "移動手段",
+    "How would you like to use Jeju Dasil?": "済州茶室をどのように使いますか？", "ID": "ID", "Loading…": "読み込み中…", "Log in and use": "ログインして使う", "Log in": "ログイン", "Log out": "ログアウト",
+    "Logged in.": "ログインしました。", "My conditions": "伝えた条件", "My picks": "おすすめ記録", "No conditions": "条件なし", "No picks yet. Get a course from the tea helper or today's picks.": "まだ記録がありません。お茶案内でコースを受け取るか、今日のおすすめを使うとここに残ります。",
+    "No reason saved.": "理由は残っていません。", "Not given": "伝えていない", "Other": "その他", "Password": "パスワード", "Picked by AI": "AIが選んだ", "Picked by rules": "ルールで選んだ", "Picks and reasons": "おすすめの茶房と理由",
+    "Please try again later.": "しばらくしてからもう一度お試しください。", "Record deleted.": "記録を消しました。", "Sign up and start": "登録して始める", "Sign up": "新規登録", "Signed up. Your picks will be saved from now on.": "登録しました。これからはおすすめが記録されます。",
+    "Start right away. Nothing is saved.": "すぐに使えます。記録は残しません。", "Tea helper": "お茶案内", "That ID is taken. Please try another.": "このIDはすでに使われています。別のIDにしてください。",
+    "The ID or password is not correct.": "IDまたはパスワードが違います。", "The two passwords do not match.": "2つのパスワードが一致しません。", "This record was already deleted.": "この記録はすでに消されています。", "Time": "使える時間",
+    "Today's picks": "今日のおすすめ", "Too many tries. Please wait a minute.": "試した回数が多すぎます。少し待ってからもう一度お試しください。", "Use 4–20 lowercase letters, numbers or _ for your ID.": "IDは英小文字・数字・_ で4〜20文字にしてください。",
+    "Use 8–64 characters for your password.": "パスワードは8〜64文字にしてください。", "Use without logging in": "ログインせずに使う", "We never ask for your name, phone or email. Your password is stored only as a one-way hash.": "名前・電話番号・メールアドレスは聞きません。パスワードは元に戻せないハッシュでのみ保存します。",
+    "With": "同行者", "You can keep up to 100 records. Delete old ones to save more.": "記録は100件まで残せます。古い記録を消すとまた残せます。", "You chose this course": "このコースに決めました",
+    "You were logged out. Please log in again.": "ログインが切れました。もう一度ログインしてください。", "Your tea helper courses and today's picks are saved.": "お茶案内のコースと今日のおすすめの結果を記録します。"
+  };
+  const T = (ko, en, zh, ja) => { const l = document.documentElement.lang; return l === "en" ? en : l === "zh-Hans" ? (zh ?? ZH[en] ?? en) : l === "ja" ? (ja ?? JA[en] ?? en) : ko; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = (v) => { try { return v === undefined ? sessionStorage.getItem("jd_mode") : sessionStorage.setItem("jd_mode", v); } catch { return null; } };
   const auth = (v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem("jd_auth") || "null"); v ? localStorage.setItem("jd_auth", JSON.stringify(v)) : localStorage.removeItem("jd_auth"); } catch { return null; } };
@@ -141,16 +172,16 @@
         go.disabled = true; say.textContent = "";
         const r = await api(up ? "signup" : "login", { id, pw });
         go.disabled = false;
-        if (r.id) { me = r.id; store("login"); label(); show("mine", up ? T("가입했어요. 이제부터 추천 기록이 남아요.", "Signed up. Your picks will be saved from now on.") : T("로그인했어요.", "Logged in.")); }
+        if (r.id) { me = r.id; store("login"); label(); tell("login"); show("mine", up ? T("가입했어요. 이제부터 추천 기록이 남아요.", "Signed up. Your picks will be saved from now on.") : T("로그인했어요.", "Logged in.")); }
         else say.textContent = err(r.error);
       };
       dlg.querySelector("#aId").focus();
     } else if (v === "mine") { // 내 추천 기록: 목록 (최근 것부터)
-      dlg.innerHTML = `<div class="acct-in"><h2 id="acctTitle">${T("내 추천 기록", "My picks")}</h2><p class="note">${T(`${esc(me)}님만 볼 수 있어요.`, `Only ${esc(me)} can see these.`)}</p>
+      dlg.innerHTML = `<div class="acct-in"><h2 id="acctTitle">${T("내 추천 기록", "My picks")}</h2><p class="note">${T(`${esc(me)}님만 볼 수 있어요.`, `Only ${esc(me)} can see these.`, `只有 ${esc(me)} 能看到。`, `${esc(me)}さんだけが見られます。`)}</p>
         ${msg ? `<p class="ok" role="status">${esc(msg)}</p>` : ""}<div id="aList"><p class="note">${T("불러오는 중…", "Loading…")}</p></div>
         <div class="go"><button type="button" class="btn main" id="aClose">${T("닫기", "Close")}</button><button type="button" class="btn" id="aOut">${T("로그아웃", "Log out")}</button></div></div>`;
       dlg.querySelector("#aClose").onclick = () => dlg.close();
-      dlg.querySelector("#aOut").onclick = async () => { await api("logout", {}); me = null; cache = []; store("guest"); label(); dlg.close(); };
+      dlg.querySelector("#aOut").onclick = async () => { await api("logout", {}); me = null; cache = []; store("guest"); label(); tell("logout"); dlg.close(); };
       api("records").then(r => {
         const box = dlg.querySelector("#aList"); if (!box || view !== "mine") return;
         if (r.error) return void (box.innerHTML = `<p class="miss">${esc(err(r.error))}</p>`);
@@ -189,13 +220,36 @@
 
   btn.onclick = () => show(me ? "mine" : "login");
   dlg.addEventListener("cancel", e => { if (view === "choose") e.preventDefault(); }); // 처음 선택은 꼭 고르게
-  document.getElementById("lang")?.addEventListener("click", () => setTimeout(() => { label(); if (dlg.open && view !== "one") show(view); }, 0));
+  addEventListener("jd-lang", () => setTimeout(() => { label(); if (dlg.open && view !== "one") show(view); }, 0));
 
   // 로그인한 사람만 추천 기록을 남겨요. 로그인하지 않았으면 서버로 아무것도 보내지 않아요.
   // rec: { from, by, conditions: { move, time, who, area, extra }, places: [{ order, id, name, reason }], memo } → 기록 번호(Promise) 또는 null
   window.saveRecord = rec => me ? api("records", rec).then(r => r.id || null) : null;
   window.markChosen = id => { if (me && id) api("records/" + id + "/chosen", {}); };
 
+  // 내 찻집(찜, 다녀왔어요)을 my_places 표에도 저장해요. app.js 가 로그인했을 때만 써요.
+  // 로그인·로그아웃이 바뀌면 "jd-auth" 알림을 보내요. detail: { id, why: "start" | "login" | "logout" }
+  const tell = why => dispatchEvent(new CustomEvent("jd-auth", { detail: { id: me, why } }));
+  const placeIds = ids => ids.filter(x => /^[a-z0-9-]{1,40}$/.test(x)).join(",");
+  window.jdCloud = {
+    on: () => !!me,
+    async list() {
+      const t = await token(); if (!t) return null;
+      const r = await call("/rest/v1/my_places?select=house_id,fav,been_on&limit=200", { token: t });
+      return r.status === 200 ? r.data : null;
+    },
+    async put(rows) { // rows: [{ house_id, fav, been_on }] 있으면 고치고 없으면 넣어요
+      const t = await token(); if (!t || !rows.length) return false;
+      const r = await call("/rest/v1/my_places?on_conflict=user_id,house_id", { method: "POST", token: t, prefer: "resolution=merge-duplicates,return=minimal", body: rows });
+      return r.status >= 200 && r.status < 300;
+    },
+    async del(ids) {
+      const t = await token(), list = placeIds(ids); if (!t || !list) return false;
+      const r = await call("/rest/v1/my_places?house_id=in.(" + list + ")", { method: "DELETE", token: t });
+      return r.status >= 200 && r.status < 300;
+    }
+  };
+
   label();
-  api("me").then(r => { me = r.id || null; label(); if (!me && store() !== "guest") show("choose"); });
+  api("me").then(r => { me = r.id || null; label(); tell("start"); if (!me && store() !== "guest") show("choose"); });
 })();

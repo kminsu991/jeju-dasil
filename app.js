@@ -1,7 +1,15 @@
 {
 const $ = id => document.getElementById(id);
 let lang = "ko";
-const L = (ko, en) => lang === "en" ? en : ko; // 지금 언어에 맞는 글 고르기
+/* ---------- 언어 ----------
+   한국어(ko), 영어(en), 중국어 간체(zh), 일본어(ja).
+   L(한국어, 영어, 중국어, 일본어): 중국어·일본어를 따로 주지 않으면 영어 글을 zh.js·ja.js의 T 사전에서 찾아 바꿔요.
+   사전에 없으면 영어로 보여요. zh.js, ja.js는 그 언어를 고를 때만 불러와요. */
+const LANGS = { ko: ["한국어", "ko"], en: ["English", "en"], zh: ["中文(简体)", "zh-Hans"], ja: ["日本語", "ja"] };
+const PACKS = { en: EN }; // 언어별 글 묶음 (zh, ja는 불러온 뒤에 생겨요)
+const P = () => PACKS[lang] || EN;
+const tr = s => typeof s === "string" ? (P().T?.[s] ?? s) : s;
+const L = (ko, en, zh, ja) => lang === "ko" ? ko : lang === "en" ? en : lang === "zh" ? (zh ?? tr(en)) : (ja ?? tr(en)); // 지금 언어에 맞는 글 고르기
 const REGION = { city:"제주시내", west:"애월·한림·한경", jocheon:"조천", seogwipo:"서귀포·중문", namwon:"남원", east:"표선·성산", andeok:"안덕" };
 const MOOD = { field:"차밭", hanok:"한옥·전통", garden:"정원", view:"전망", exotic:"이국적", neat:"단정한 실내" };
 const TEA = { green:["녹차·말차","#6f8f45"], black:["홍차·밀크티","#c2512b"], dark:["보이차·우롱차","#3c2a24"], herb:["꽃차·블렌딩","#dca52c"], hanbang:["쌍화차·대추차","#8c2f3c"] };
@@ -22,12 +30,12 @@ function status(h) {
   if (h.until && date > h.until) return ["shut", L("이전 준비 중", "Relocating")];
   if (!t) return ["shut", L("오늘 휴무", "Closed today")];
   if (h.ask?.includes(day) && min < toMin(t[1])) return ["ask", L("영업 확인 필요", "Call to confirm")];
-  if (min < toMin(t[0])) return ["open", L(`오늘 ${t[0]}에 열어요`, `Opens today at ${t[0]}`)];
-  if (min < toMin(t[1])) return ["open", L(`${t[1]}까지 열어요`, `Open until ${t[1]}`)];
+  if (min < toMin(t[0])) return ["open", L(`오늘 ${t[0]}에 열어요`, `Opens today at ${t[0]}`, `今天 ${t[0]} 开门`, `本日 ${t[0]} 開店`)];
+  if (min < toMin(t[1])) return ["open", L(`${t[1]}까지 열어요`, `Open until ${t[1]}`, `营业至 ${t[1]}`, `${t[1]} まで営業`)];
   return ["shut", L("오늘 영업 끝", "Closed for today")];
 }
 const order = { open: 0, ask: 1, shut: 2 }, openFirst = (a, b) => order[status(a)[0]] - order[status(b)[0]];
-const dayName = d => L(DAY[d] + "요일", EN.DAY[d]);
+const dayName = d => L(DAY[d] + "요일", P().DAY[d]);
 const closedText = h => h.closed.length ? L("매주 ", "Every ") + h.closed.map(dayName).join(L(", ", " and ")) : L("정기 휴무 없음", "No regular days off");
 
 /* ---------- 먹색 그림 ---------- */
@@ -40,13 +48,68 @@ function picture(h, wide) {
 /* 찻잔 모양 표시. 가운데가 (0,0), 너비 24 */
 const cupShape = (c, line, w) => `<path d="M-12-7H12C12 3 7 8 0 8S-12 3-12-7Z" fill="${c}" stroke="${line}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-5 8.5H5" stroke="${line}" stroke-width="${w + .8}" stroke-linecap="round"/>`;
 
+/* ---------- 내 찻집 (찜, 다녀왔어요) ----------
+   로그인 없이 이 기기의 브라우저(localStorage "mine")에만 저장해요. { fav:[id…], been:{id:"2026-12-18"} } */
+const MINE = { fav: [], been: {} };
+try { Object.assign(MINE, JSON.parse(localStorage.getItem("mine")) || {}); } catch {}
+const known = id => HOUSES.some(h => h.id === id);
+if (!Array.isArray(MINE.fav)) MINE.fav = [];
+if (!MINE.been || typeof MINE.been !== "object") MINE.been = {};
+MINE.fav = MINE.fav.filter(known); for (const id in MINE.been) if (!known(id)) delete MINE.been[id];
+const saveMine = () => { try { localStorage.setItem("mine", JSON.stringify(MINE)); return true; } catch { return false; } };
+const isFav = id => MINE.fav.includes(id), isBeen = id => id in MINE.been;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const localDate = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(L("ko", "en-GB", "zh-CN", "ja-JP"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const dateText = s => { const [y, m, d] = s.split("-").map(Number); return L(`${y}년 ${m}월 ${d}일`, localDate(y, m, d), localDate(y, m, d), localDate(y, m, d)); };
+function toggleMine(kind, id) {
+  if (kind === "fav") MINE.fav = isFav(id) ? MINE.fav.filter(x => x !== id) : [id, ...MINE.fav];
+  else isBeen(id) ? delete MINE.been[id] : MINE.been[id] = today();
+  if (!saveMine()) alert(L("이 브라우저에서는 저장할 수 없어요. 개인정보 보호 모드라면 일반 모드로 열어 주세요.", "This browser can't save your list. If you're in private mode, open the page normally."));
+  refreshMine(id);
+  pushMine(id);
+}
+/* 로그인하면 내 찻집을 Supabase(my_places 표)에도 저장해서 다른 기기에서도 같은 목록을 봐요.
+   account.js 가 window.jdCloud 를 만들어 줘요. 로그인하지 않으면 지금처럼 이 기기에만 남아요. */
+const cloud = () => window.jdCloud?.on() ? window.jdCloud : null;
+const rowOf = id => ({ house_id: id, fav: isFav(id), been_on: MINE.been[id] || null });
+function pushMine(id) { const c = cloud(); if (c) isFav(id) || isBeen(id) ? c.put([rowOf(id)]) : c.del([id]); }
+/* 서버 목록과 이 기기 목록을 합쳐요: 찜은 어느 한쪽에만 있어도 남기고, 다녀온 날은 더 이른 날을 남겨요.
+   그다음 서버와 다른 것만 서버에 보내요 (저장에 실패했던 것도 이때 다시 보내져요). */
+let syncing = false;
+async function syncMine() {
+  const c = cloud(); if (!c || syncing) return;
+  syncing = true;
+  try {
+    const rows = await c.list(); if (!rows || !cloud()) return;
+    const server = {};
+    for (const r of rows) {
+      if (!known(r.house_id)) continue;
+      server[r.house_id] = r;
+      if (r.fav && !isFav(r.house_id)) MINE.fav.push(r.house_id);
+      if (r.been_on && (!isBeen(r.house_id) || r.been_on < MINE.been[r.house_id])) MINE.been[r.house_id] = r.been_on;
+    }
+    saveMine();
+    const ids = new Set([...MINE.fav, ...Object.keys(MINE.been)]);
+    const send = [...ids].filter(id => { const s = server[id]; return !s || s.fav !== isFav(id) || (s.been_on || null) !== (MINE.been[id] || null); }).map(rowOf);
+    if (send.length) await c.put(send);
+    refreshMine();
+  } finally { syncing = false; }
+}
+/* 로그인하면 합치고, 로그아웃하면 이 기기의 목록을 지워요 (서버에는 남아 있어서 다시 로그인하면 돌아와요) */
+addEventListener("jd-auth", e => {
+  const { id, why } = e.detail || {};
+  if (id) syncMine();
+  else if (why === "logout") { MINE.fav = []; MINE.been = {}; saveMine(); try { localStorage.removeItem("mineShot"); } catch {} refreshMine(); }
+});
+
 /* ---------- 필터 ---------- */
 const CHIPS = [
   ["open", "오늘 여는 곳", h => status(h)[0] === "open"],
   ["quiet", "조용한 곳", h => h.quiet === "quiet"],
   ["solo", "혼자 좋은 곳", h => h.solo],
   ["park", "주차 가능", h => h.park === "yes"],
-  ["cls", "다도 체험·모임", h => h.cls]
+  ["cls", "다도 체험·모임", h => h.cls],
+  ["fav", "찜한 곳", h => isFav(h.id)]
 ];
 const on = new Set();
 const fill = (el, obj) => { const v = el.value; el.innerHTML = `<option value="">${L("전체", "All")}</option>` + Object.entries(obj).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join(""); el.value = v; };
@@ -61,13 +124,15 @@ function filter() {
     CHIPS.every(c => !on.has(c[0]) || c[2](h)) &&
     (!q || words[h.id].toLowerCase().replace(/\s/g, "").includes(q)));
 }
+/* 중국어·일본어 화면에서는 찻집 이름이 영어라서, 현지에서 간판·지도로 찾기 쉽게 한국어 이름을 함께 보여 줘요 */
+const koName = h => lang === "zh" || lang === "ja" ? `<small class="koname" lang="ko">${h.ko.name}</small>` : "";
 function card(h, s = status(h), why = "", wide = false, num = 0) {
-  return `<button class="card${wide ? " wide" : ""}" data-id="${h.id}">${picture(h, wide)}<div><h2>${num ? `<span class="num">${num}</span>` : ""}${h.name}</h2><p class="where">${REGION[h.region]}${h.tea.length ? " · " + h.tea.map(t => TEA[t][0]).join(", ") : ""}</p><p class="desc">${h.desc}</p><p class="facts"><span class="${s[0]}">${s[1]}</span><span>${h.quiet === "none" ? L("한적함 정보 부족", "Quietness unknown") : QUIET[h.quiet]}</span><span>${PARK[h.park]}</span>${h.book ? "<span>" + L("예약제", "Booking only") + "</span>" : ""}</p>${why ? `<p class="why">${why}</p>` : ""}</div></button>`;
+  return `<button class="card${wide ? " wide" : ""}" data-id="${h.id}">${picture(h, wide)}<div><h2>${num ? `<span class="num">${num}</span>` : ""}${h.name}${koName(h)}</h2><p class="where">${REGION[h.region]}${h.tea.length ? " · " + h.tea.map(t => TEA[t][0]).join(", ") : ""}</p><p class="desc">${h.desc}</p><p class="facts"><span class="${s[0]}">${s[1]}</span><span>${h.quiet === "none" ? L("한적함 정보 부족", "Quietness unknown") : QUIET[h.quiet]}</span><span>${PARK[h.park]}</span>${h.book ? "<span>" + L("예약제", "Booking only") + "</span>" : ""}${isFav(h.id) ? `<span class="mk">♥ ${L("찜", "Saved")}</span>` : ""}${isBeen(h.id) ? `<span class="mk">✓ ${L("다녀옴", "Visited")}</span>` : ""}</p>${why ? `<p class="why">${why}</p>` : ""}</div></button>`;
 }
 function render(fit) {
   shown = filter().sort(openFirst); // 오늘 여는 곳부터
   const any = $("q").value || $("fRegion").value || $("fMood").value || $("fTea").value || on.size;
-  $("count").textContent = any ? L(`조건에 맞는 찻집 ${shown.length}곳`, `${shown.length} ${shown.length === 1 ? "teahouse matches" : "teahouses match"}`) : L(`찻집 ${shown.length}곳`, `${shown.length} teahouses`);
+  $("count").textContent = any ? L(`조건에 맞는 찻집 ${shown.length}곳`, `${shown.length} ${shown.length === 1 ? "teahouse matches" : "teahouses match"}`, `符合条件的茶馆 ${shown.length} 家`, `条件に合う茶房 ${shown.length} 軒`) : L(`찻집 ${shown.length}곳`, `${shown.length} teahouses`, `茶馆 ${shown.length} 家`, `茶房 ${shown.length} 軒`);
   $("reset").hidden = !any;
   $("list").innerHTML = shown.length ? shown.map(h => `<li>${card(h)}</li>`).join("")
     : `<li class="empty"><h2>${L("맞는 찻집이 없어요", "No teahouses match")}</h2><p>${L("조건을 하나 빼거나 지역을 넓혀 보세요.", "Try removing a filter or choosing a wider area.")}</p></li>`;
@@ -117,8 +182,8 @@ function scale() { // 화면 1px이 지도 좌표로 얼마인지
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const landPath = $("land"), isLand = (x, y) => landPath.isPointInFill(new DOMPoint(x, y)); // 지명이 바다로 나가지 않게
 
-const wide = s => L(1, .56) * s.length; // 한글 한 글자 너비를 1로 본 글 길이
-const placeName = s => L(s, EN.PLACES[s] || s);
+const wide = s => L(1, .56, 1, 1) * s.length; // 한글 한 글자 너비를 1로 본 글 길이
+const placeName = s => L(s, P().PLACES?.[s] || EN.PLACES[s] || s);
 function drawPins() {
   map.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
   const u = scale(), groups = [], close = view.w < 4200;
@@ -161,7 +226,7 @@ function drawPins() {
     const many = g.list.length > 1, h = g.list[0], isHot = g.list.some(a => a.id === hot);
     const z = (many ? 1.45 : 1) * (isHot ? 1.25 : 1) * u, line = isHot ? "#e0ab35" : "#fff";
     const name = g.list.map(a => a.name).join(", ");
-    return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="${esc(name)}${many ? L(` ${g.list.length}곳, 확대`, `. ${g.list.length} teahouses, zoom in`) : ""}"><title>${esc(name)}</title>
+    return `<g class="pin" data-i="${i}" tabindex="0" role="button" aria-label="${esc(name)}${many ? L(` ${g.list.length}곳, 확대`, `. ${g.list.length} teahouses, zoom in`, `，${g.list.length} 家茶馆，放大`, `、茶房 ${g.list.length} 軒、拡大`) : ""}"><title>${esc(name)}</title>
       <circle cx="${g.x}" cy="${g.y}" r="${22 * u}" fill="transparent"/>
       <ellipse cx="${g.x}" cy="${g.y + 11 * z}" rx="${11 * z}" ry="${3 * z}" fill="#16242a" opacity=".3"/>
       <g class="ring" transform="translate(${g.x} ${g.y}) scale(${z})">${cupShape(many ? "#22363e" : colorOf(h), line, 2.6)}${many ? "" : `<path d="M-3-12q-3-3 0-6M3-12q-3-3 0-6" fill="none" stroke="#53645f" stroke-width="1.5" stroke-linecap="round"/>`}</g>
@@ -219,9 +284,10 @@ const dlg = $("detail");
 function openDetail(id) {
   const h = HOUSES.find(x => x.id === id), s = status(h), q = encodeURIComponent("제주 " + h.ko.name);
   const row = (a, b, c) => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ""}</dd></div>`;
-  const ex = h.except ? Object.entries(h.except).map(([d, t]) => L(`${DAY[d]}요일은 ${t[0]}~${t[1]}`, `${EN.DAY[d]}s ${t[0]}–${t[1]}`)).join(", ") + ". " : "";
+  const ex = h.except ? Object.entries(h.except).map(([d, t]) => L(`${DAY[d]}요일은 ${t[0]}~${t[1]}`, `${EN.DAY[d]}s ${t[0]}–${t[1]}`, `${P().DAY[d]} ${t[0]}–${t[1]}`, `${P().DAY[d]}は ${t[0]}–${t[1]}`)).join(", ") + ". " : "";
   dlg.innerHTML = `<div class="shutbar"><button class="close" id="dClose">${L("닫기", "Close")}</button></div><div class="hero">${picture(h, true)}</div><div class="body">
     <h2 id="dName">${h.name}${L("", `<small lang="ko">${h.ko.name}</small>`)}</h2><p class="where">${REGION[h.region]} · ${h.mood.map(m => MOOD[m]).join(", ")}</p><p class="lead">${h.desc}</p>
+    <div class="marks">${markBtns(h.id)}</div>
     <dl>${row(L("오늘", "Today"), `<span class="${s[0]}">${s[1]}</span>`, s[0] === "ask" ? L("오늘 여는지 자료마다 달라요. 전화로 확인하고 가세요.", "Sources disagree about today. Please call before you go.") : L("등록된 영업시간 기준", "Based on listed hours"))}
     ${row(L("영업시간", "Hours"), h.hours.join(L("~", "–")), ex + (h.hoursNote || ""))}
     ${row(L("쉬는 날", "Days off"), closedText(h))}
@@ -233,12 +299,153 @@ function openDetail(id) {
     ${h.book ? row(L("예약", "Booking"), L("미리 예약하세요", "Please book ahead")) : ""}
     ${row(L("주소", "Address"), h.addr, L("", `<span lang="ko">${h.ko.addr}</span>`) + (h.approx ? L("", "<br>") + L("지도 표시는 길 이름 기준의 대략적인 위치예요.", "The map marker is approximate, based on the street name.") : ""))}
     ${h.tel ? row(L("전화", "Phone"), `<a href="tel:${h.tel}">${h.tel}</a>`) : ""}</dl>
-    <p class="srcs">${L("정보 출처", "Sources")}: ${h.src.map(x => `<a target="_blank" rel="noopener" href="${x[1]}">${L(x[0], EN.SOURCES[x[0]] || x[0])}</a>`).join(", ")} (${L(CHECKED + " 확인", "checked " + checkedEn)})</p></div>
+    <p class="srcs">${L("정보 출처", "Sources")}: ${h.src.map(x => `<a target="_blank" rel="noopener" href="${x[1]}">${L(x[0], P().SOURCES?.[x[0]] || EN.SOURCES[x[0]] || x[0])}</a>`).join(", ")} (${L(CHECKED + " 확인", "checked " + checkedText(), checkedText() + " 确认", checkedText() + " 確認")})</p></div>
     <div class="go dock">${h.tel ? `<a class="btn main" href="tel:${h.tel}">${L("전화하기", "Call")}</a>` : ""}<a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${q}">${L("네이버 지도", "Naver Map")}</a><a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/?q=${q}">${L("카카오맵", "KakaoMap")}</a></div>`;
   dlg.showModal(); dlg.scrollTop = 0;
   $("dClose").onclick = () => dlg.close();
 }
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+function markBtns(id) {
+  return `<button type="button" class="mark" data-mark="fav" data-id="${id}" aria-pressed="${isFav(id)}">${isFav(id) ? "♥ " + L("찜했어요", "Saved") : "♡ " + L("찜하기", "Save")}</button>` +
+    `<button type="button" class="mark" data-mark="been" data-id="${id}" aria-pressed="${isBeen(id)}">${isBeen(id) ? "✓ " + L("다녀왔어요", "Visited") + `<small>${dateText(MINE.been[id])}</small>` : L("다녀왔어요", "I've been")}</button>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-mark]"); if (b) { e.stopPropagation(); toggleMine(b.dataset.mark, b.dataset.id); } }, true);
+/* 찜이나 다녀왔어요를 바꾸면 보이는 곳을 모두 새로 그림 */
+function refreshMine(id) {
+  new Set([...document.querySelectorAll(`.marks [data-id="${id}"]`)].map(b => b.parentNode)).forEach(m => m.innerHTML = markBtns(id));
+  if (!$("mine").hidden) showMine(); else if (!$("finder").hidden) render();
+  navMine();
+}
+const navMine = () => { const n = MINE.fav.length + Object.keys(MINE.been).length; $("navMine").innerHTML = L("내 찻집", "My list") + (n ? ` <span class="ncount">${n}</span>` : ""); };
+
+/* ---------- 내 찻집 화면 (#mine) ---------- */
+function mineCard(h, sub) {
+  return `<li class="mrow"><button class="card" data-id="${h.id}">${picture(h)}<div><h2>${h.name}${koName(h)}</h2><p class="where">${REGION[h.region]}</p>${sub ? `<p class="why">${sub}</p>` : ""}</div></button><div class="marks">${markBtns(h.id)}</div></li>`;
+}
+function showMine() {
+  const by = id => HOUSES.find(h => h.id === id);
+  const fav = MINE.fav.map(by), been = Object.entries(MINE.been).sort((a, b) => b[1] < a[1] ? -1 : 1).map(([id, d]) => [by(id), d]);
+  const q = $("mQ").value.trim().toLowerCase().replace(/\s/g, "");
+  const found = q ? HOUSES.filter(h => words[h.id].toLowerCase().replace(/\s/g, "").includes(q)).slice(0, 10) : [];
+  $("mFound").innerHTML = q ? (found.length ? found.map(h => mineCard(h)).join("") : `<li class="empty"><p>${L("맞는 찻집이 없어요. 이름의 일부만 넣어 보세요.", "No teahouses match. Try part of the name.")}</p></li>`) : "";
+  $("mFoundNote").textContent = q ? L(`찾은 찻집 ${found.length}곳${found.length === 10 ? " (앞의 10곳만 보여요. 더 자세히 적어 보세요)" : ""}`, `${found.length} found${found.length === 10 ? " (first 10 only; try a longer search)" : ""}`, `找到 ${found.length} 家${found.length === 10 ? "（只显示前 10 家，请输入更多文字）" : ""}`, `${found.length} 軒見つかりました${found.length === 10 ? "（最初の10軒のみ。もう少し詳しく入力してください）" : ""}`) : "";
+  $("mFavH").textContent = L(`찜한 곳 ${fav.length}곳`, `Saved (${fav.length})`, `收藏（${fav.length}）`, `保存（${fav.length}）`);
+  $("mBeenH").textContent = L(`다녀온 곳 ${been.length}곳`, `Visited (${been.length})`, `去过（${been.length}）`, `訪問済み（${been.length}）`);
+  const none = t => `<li class="empty"><p>${t}</p></li>`;
+  $("mFav").innerHTML = fav.length ? fav.map(h => mineCard(h)).join("") : none(L("아직 없어요. 위에서 찻집을 찾아 '찜하기'를 눌러 보세요.", "Nothing yet. Find a teahouse above and tap Save."));
+  $("mBeen").innerHTML = been.length ? been.map(([h, d]) => mineCard(h, L(dateText(d) + "에 다녀옴", "Visited " + dateText(d), dateText(d) + " 去过", dateText(d) + " 訪問"))).join("") : none(L("아직 없어요. 다녀온 찻집에서 '다녀왔어요'를 눌러 보세요.", "Nothing yet. Tap I've been on a teahouse you visited."));
+}
+$("mQ").addEventListener("input", showMine);
+$("mForm").addEventListener("submit", e => e.preventDefault());
+/* ---------- 내 찻집을 그림(PNG)으로 저장하고 다시 보기 ----------
+   - 이미지로 저장: 찜한 곳과 다녀온 곳을 그림으로 그려 내려받아요. 마지막 그림은 이 기기에도 보관해요(localStorage "mineShot").
+   - 저장한 이미지 보기: 마지막으로 저장한 그림을 보여 줘요. 다른 그림 파일을 골라 볼 수도 있어요.
+   그림 파일 안에는 목록(찻집 id와 날짜)이 글자로 함께 들어 있어서, 그 그림으로 목록을 되살릴 수 있어요. */
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (const b of u8) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+/* PNG 안에 tEXt 칸("jeju-dasil")으로 목록을 넣고, 꺼내기 (다실 지도에서 저장한 "dasil-map" 그림도 읽어요) */
+function pngPut(buf, text) {
+  const u8 = new Uint8Array(buf), body = new TextEncoder().encode("jeju-dasil\0" + text);
+  const chunk = new Uint8Array(12 + body.length), dv = new DataView(chunk.buffer);
+  dv.setUint32(0, body.length); chunk.set([116, 69, 88, 116], 4); chunk.set(body, 8);
+  dv.setUint32(8 + body.length, crc32(chunk.subarray(4, 8 + body.length)));
+  const at = 33; // PNG 표시 8바이트 + IHDR 칸 25바이트 뒤
+  const out = new Uint8Array(u8.length + chunk.length); out.set(u8.subarray(0, at)); out.set(chunk, at); out.set(u8.subarray(at), at + chunk.length);
+  return out;
+}
+function pngGet(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer);
+  if (u8.length < 8 || u8[1] !== 80 || u8[2] !== 78 || u8[3] !== 71) return null;
+  for (let i = 8; i + 12 <= u8.length;) {
+    const len = dv.getUint32(i), type = String.fromCharCode(...u8.subarray(i + 4, i + 8));
+    if (type === "tEXt") { const t = new TextDecoder("latin1").decode(u8.subarray(i + 8, i + 8 + len)); const k = ["jeju-dasil\0", "dasil-map\0"].find(k => t.startsWith(k)); if (k) return t.slice(k.length); }
+    if (type === "IEND") break;
+    i += 12 + len;
+  }
+  return null;
+}
+function drawShot() {
+  const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+  const by = id => HOUSES.find(h => h.id === id);
+  const fav = MINE.fav.map(by), been = Object.entries(MINE.been).sort((a, b) => b[1] < a[1] ? -1 : 1).map(([id, d]) => [by(id), d]);
+  const W = 1080, pad = 72, row = 84, sans = v("--sans"), serif = v("--serif");
+  const H = 320 + 110 + Math.max(fav.length, 1) * row + 110 + Math.max(been.length, 1) * row + 120;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const cut = (t, w) => { if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  g.fillStyle = v("--paper"); g.fillRect(0, 0, W, H);
+  g.fillStyle = v("--deep"); g.fillRect(0, 0, W, 240);
+  g.fillStyle = v("--gold"); g.font = `600 28px ${sans}`; g.fillText(L("제주다실", "Jeju Dasil", "济州茶室", "済州茶室"), pad, 90);
+  g.fillStyle = "#f3f4ef"; g.font = `700 64px ${serif}`; g.fillText(L("내 찻집", "My teahouses"), pad, 170);
+  g.fillStyle = "#c9d6d6"; g.font = `400 26px ${sans}`; g.fillText(L(`${dateText(today())}에 저장`, `Saved ${dateText(today())}`, `${dateText(today())} 保存`, `${dateText(today())} 保存`), pad, 214);
+  let y = 320;
+  const section = (title, items, sub, none) => {
+    g.fillStyle = v("--sea"); g.font = `700 38px ${serif}`; g.fillText(title, pad, y); y += 30;
+    g.fillStyle = v("--line"); g.fillRect(pad, y, W - pad * 2, 2); y += 20;
+    if (!items.length) { g.fillStyle = v("--soft"); g.font = `400 28px ${sans}`; g.fillText(none, pad, y + 44); y += row; }
+    items.forEach((it, i) => {
+      const h = Array.isArray(it) ? it[0] : it;
+      g.fillStyle = v("--ink"); g.font = `600 32px ${sans}`; g.fillText(cut(`${i + 1}. ${h.name}`, 600), pad, y + 40);
+      g.fillStyle = v("--soft"); g.font = `400 24px ${sans}`;
+      const right = sub(it); g.fillText(cut(right, 300), W - pad - Math.min(g.measureText(right).width, 300), y + 40);
+      g.fillText(cut(REGION[h.region], 600), pad + 34, y + 72);
+      y += row;
+    });
+    y += 90;
+  };
+  section(L(`찜한 곳 ${fav.length}곳`, `Saved (${fav.length})`, `收藏（${fav.length}）`, `保存（${fav.length}）`), fav, () => "", L("아직 찜한 곳이 없어요.", "No saved teahouses yet."));
+  section(L(`다녀온 곳 ${been.length}곳`, `Visited (${been.length})`, `去过（${been.length}）`, `訪問済み（${been.length}）`), been, it => dateText(it[1]), L("아직 다녀온 곳이 없어요.", "No visits yet."));
+  g.fillStyle = v("--soft"); g.font = `400 22px ${sans}`; g.fillText("jeju-dasil.vercel.app", pad, H - 50);
+  return c;
+}
+const keepShot = (url, date) => { try { localStorage.setItem("mineShot", JSON.stringify({ url, date })); return true; } catch { return false; } };
+$("mSave").onclick = () => {
+  const c = drawShot();
+  c.toBlob(async blob => {
+    const data = JSON.stringify({ saved: today(), fav: MINE.fav, been: MINE.been });
+    const png = new Blob([pngPut(await blob.arrayBuffer(), data)], { type: "image/png" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(png); a.download = `jeju-dasil-my-list-${today()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(png); });
+    $("mMsg").textContent = keepShot(url, today())
+      ? L("이미지로 저장했어요. '저장한 이미지 보기'로 언제든 다시 볼 수 있어요.", "Saved as an image. Tap View saved image to see it again.")
+      : L("이미지로 내려받았어요. 그림이 커서 이 기기에는 보관하지 못했어요.", "Downloaded the image. It was too large to keep on this device.");
+  }, "image/png");
+};
+/* 저장한 그림 보여 주기 */
+const shotDlg = $("mshot");
+shotDlg.addEventListener("click", e => { if (e.target === shotDlg || e.target.closest("[data-close]")) shotDlg.close(); });
+let shotData = null;
+function showShot(url, date, data) {
+  shotData = data;
+  $("shotBody").innerHTML = url
+    ? `<p class="mnote">${date ? L(`${dateText(date)}에 저장한 이미지예요.`, `Image saved ${dateText(date)}.`, `${dateText(date)} 保存的图片。`, `${dateText(date)} に保存した画像です。`) : ""}</p><img src="${url}" alt="${L("저장한 내 찻집 목록 그림", "Saved image of my teahouse list")}">`
+    : `<p>${L("아직 저장한 이미지가 없어요. 먼저 '이미지로 저장'을 눌러 주세요.", "No saved image yet. Tap Save as an image first.")}</p>`;
+  $("shotAdd").hidden = !data;
+  if (!shotDlg.open) shotDlg.showModal();
+}
+const listIn = buf => { let d = null; try { d = JSON.parse(pngGet(buf)); } catch {} return d && Array.isArray(d.fav) && d.been && typeof d.been === "object" ? d : null; };
+$("mOpen").onclick = () => {
+  let s = null; try { s = JSON.parse(localStorage.getItem("mineShot")); } catch {}
+  let data = null; try { data = listIn(Uint8Array.from(atob(s.url.split(",")[1]), c => c.charCodeAt(0)).buffer); } catch {}
+  showShot(s?.url, s?.date, data);
+};
+$("shotFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!/^image\//.test(f.type)) return showShot(null);
+  const buf = await f.arrayBuffer();
+  const data = listIn(buf);
+  showShot(URL.createObjectURL(new Blob([buf], { type: f.type })), data?.saved, data);
+};
+/* 그림 안에 든 목록을 내 찻집에 더하기 (이미 있는 것은 그대로) */
+$("shotAdd").onclick = () => {
+  if (!shotData) return;
+  let n = 0;
+  for (const id of shotData.fav) if (typeof id === "string" && known(id) && !isFav(id)) { MINE.fav.push(id); n++; }
+  for (const [id, d] of Object.entries(shotData.been)) if (known(id) && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isBeen(id)) { MINE.been[id] = d; n++; }
+  saveMine(); refreshMine(); shotDlg.close(); syncMine();
+  $("mMsg").textContent = L(`그림 속 목록에서 ${n}개를 더했어요. 이미 있던 것은 그대로 두었어요.`, `Added ${n} from the image. Items you already had were kept.`, `已从图片中添加 ${n} 项，原有的项目保持不变。`, `画像から ${n} 件を追加しました。すでにあったものはそのままです。`);
+};
 document.addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id); });
 
 /* ---------- 나의 차 유형 ---------- */
@@ -268,7 +475,7 @@ async function send(title, text, hash, box) {
   try { await navigator.clipboard.writeText(`${text}\n${url}`); box.textContent = L("내용과 링크를 복사했어요. 대화창에 붙여 넣어 보내세요.", "Text and link copied. Paste them into a chat to send."); }
   catch { box.textContent = L("이 주소를 보내 주세요. ", "Please send this link: ") + url; }
 }
-const share = t => send(L("제주다실 나의 차 유형", "Jeju Dasil: My Tea Type"), L(`나는 ${t[0]}! 당신은 어떤 차일까요?`, `I got "${t[0]}". Which tea are you?`), "#quiz", $("told"));
+const share = t => send(L("제주다실 나의 차 유형", "Jeju Dasil: My Tea Type", "济州茶室：我的茶类型", "済州茶室：わたしのお茶タイプ"), L(`나는 ${t[0]}! 당신은 어떤 차일까요?`, `I got "${t[0]}". Which tea are you?`, `我是「${t[0]}」！你是哪种茶？`, `私は「${t[0]}」！あなたはどのお茶？`), "#quiz", $("told"));
 /* 찻집 그림을 사진에 넣을 수 있게 바꾸기 */
 async function pictureImage(h) {
   const box = document.createElement("div"), img = new Image(); box.innerHTML = picture(h);
@@ -281,7 +488,7 @@ async function pictureImage(h) {
 async function resultPhoto(best, t, places) {
   const W = 1080, X = 72, c = Object.assign(document.createElement("canvas"), { width: W, height: 2400 }), g = c.getContext("2d");
   const serif = '"Gowun Batang",Batang,serif', sans = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
-  const you = L("당신은", "You are"), head = L("이런 찻집은 어때요", "Teahouses for you"), site = L("제주다실", "Jeju Dasil");
+  const you = L("당신은", "You are"), head = L("이런 찻집은 어때요", "Teahouses for you"), site = L("제주다실", "Jeju Dasil", "济州茶室", "済州茶室");
   const lines = places.map(h => [h.name, REGION[h.region] + " · " + h.tea.map(k => TEA[k][0]).join(", ")]);
   const all = [...t, you, head, site, ...lines.flat()].join("");
   await Promise.all([`700 80px ${serif}`, `400 38px ${sans}`].map(f => document.fonts.load(f, all))).catch(() => {});
@@ -372,11 +579,11 @@ function showQuiz(focus) {
   const i = picks.length, { best, want } = tally();
   setCup(i / ASK.length, TEA[best][1]);
   if (i < ASK.length) {
-    $("ask").innerHTML = `<p class="step">${L(`나의 차 유형 찾기, ${ASK.length}개 중 ${i + 1}번째 질문`, `Find your tea type, question ${i + 1} of ${ASK.length}`)}</p><h1 tabindex="-1">${L(ASK[i][0], EN.ASK[i][0])}</h1><div class="opts">${ASK[i][1].map((o, n) => `<button data-n="${n}">${L(o[0], EN.ASK[i][1][n])}</button>`).join("")}</div>${i ? `<button class="back" id="qBack">${L("이전 질문", "Previous question")}</button>` : ""}`;
+    $("ask").innerHTML = `<p class="step">${L(`나의 차 유형 찾기, ${ASK.length}개 중 ${i + 1}번째 질문`, `Find your tea type, question ${i + 1} of ${ASK.length}`, `寻找我的茶类型，第 ${i + 1} 题（共 ${ASK.length} 题）`, `わたしのお茶タイプ診断、${ASK.length}問中 ${i + 1}問目`)}</p><h1 tabindex="-1">${L(ASK[i][0], P().ASK[i][0])}</h1><div class="opts">${ASK[i][1].map((o, n) => `<button data-n="${n}">${L(o[0], P().ASK[i][1][n])}</button>`).join("")}</div>${i ? `<button class="back" id="qBack">${L("이전 질문", "Previous question")}</button>` : ""}`;
   } else {
     const t = TYPES[best], rank = h => CHIPS.reduce((a, c) => a + (want.has(c[0]) && c[2](h) ? 2 : 0), 0) + (h.tea[0] === best ? 1 : 0) + (h.quiet === "busy" ? -2 : 0);
     const three = HOUSES.filter(h => h.tea.includes(best)).sort((a, b) => openFirst(a, b) || rank(b) - rank(a)).slice(0, 3);
-    $("ask").innerHTML = `<p class="step">${L("당신은", "You are")}</p><h1 tabindex="-1">${t[0]}</h1><p class="say">${t[1]}</p><p class="say">${t[2]}</p><div class="go"><button class="btn main" id="qShare">${L("친구에게 보내기", "Send to a friend")}</button><button class="btn" id="qSave">${L("결과 저장", "Save result")}</button></div><p class="told" id="told" role="status"></p><h2>${L("이런 찻집은 어때요", "Teahouses for you")}</h2><div class="picks">${three.map(h => card(h)).join("")}</div><div class="go"><button class="btn" id="qAll">${L(`${TEA[best][0]} 찻집 모두 보기`, `See all: ${TEA[best][0]}`)}</button><button class="btn" id="qAgain">${L("다시 해 보기", "Try again")}</button></div>`;
+    $("ask").innerHTML = `<p class="step">${L("당신은", "You are")}</p><h1 tabindex="-1">${t[0]}</h1><p class="say">${t[1]}</p><p class="say">${t[2]}</p><div class="go"><button class="btn main" id="qShare">${L("친구에게 보내기", "Send to a friend")}</button><button class="btn" id="qSave">${L("결과 저장", "Save result")}</button></div><p class="told" id="told" role="status"></p><h2>${L("이런 찻집은 어때요", "Teahouses for you")}</h2><div class="picks">${three.map(h => card(h)).join("")}</div><div class="go"><button class="btn" id="qAll">${L(`${TEA[best][0]} 찻집 모두 보기`, `See all: ${TEA[best][0]}`, `查看全部：${TEA[best][0]}`, `すべて見る：${TEA[best][0]}`)}</button><button class="btn" id="qAgain">${L("다시 해 보기", "Try again")}</button></div>`;
     $("qAll").onclick = () => { clearAll(); $("fTea").value = best; location.hash = ""; render(true); };
     $("qShare").onclick = () => share(t);
     $("qSave").onclick = () => save(best, t, three);
@@ -403,7 +610,7 @@ const START = 5, kmFrom = h => {
   const [, , lat, lng] = TODAY[START][2][answers[START]] || []; if (!lat) return 0;
   return Math.max(1, Math.round(Math.hypot((h.lat - lat) * 111, (h.lng - lng) * 111 * K)));
 };
-const todayText = (i, n) => n === undefined ? L(TODAY[i][0], EN.TODAY[i][0]) : L(TODAY[i][2][n][0], EN.TODAY[i][1][n]);
+const todayText = (i, n) => n === undefined ? L(TODAY[i][0], P().TODAY[i][0]) : L(TODAY[i][2][n][0], P().TODAY[i][1][n]);
 let answers = [], advised = false, todayRun = 0, todaySaved = 0; // todayRun: 추천 받기를 누른 횟수 (같은 결과를 두 번 기록하지 않게)
 
 /* 오늘 갈 수 있는 곳만 고르고, 남은 곳이 적은 밤에는 내일 여는 곳에서 고름 */
@@ -429,7 +636,7 @@ function advise() {
   const why = h => [1, 2, 3, 4].filter(i => hit(h, i)).map(i => i === 3 ? REGION[h.region] : todayText(i, answers[i])).concat(answers[0] === 0 && h.solo ? L("혼자 가기 좋음", "Good for going alone") : []).join(", ");
   const lack = (list, byAI) => { // 고른 것 가운데 어느 추천에도 없는 것
     const no = wish.filter(i => !list.some(h => hit(h, i))).map(i => todayText(i, answers[i]));
-    return no.length ? L(`고르신 것 가운데 찾지 못한 것: ${no.join(", ")}`, `Not found in these picks: ${no.join(", ")}`)
+    return no.length ? L(`고르신 것 가운데 찾지 못한 것: ${no.join(", ")}`, `Not found in these picks: ${no.join(", ")}`, `这些推荐中没有找到：${no.join("、")}`, `今回の候補に見つからなかったもの：${no.join("、")}`)
       : byAI || list.some(h => wish.every(i => hit(h, i))) ? "" : L("풍경, 차, 지역이 한 번에 다 맞는 곳은 없어서 가까운 곳으로 골랐어요.", "No open teahouse matches your view, tea and area all together, so these are the closest.");
   };
   return { ...from, best, why, lack };
@@ -490,15 +697,15 @@ async function askAI() {
   ai = got; showToday(location.hash === "#today");
 }
 /* 추천 카드와 그 아래의 전화 단추, 거리 */
-const pick = (h, s, why, i, km = 0) => `<div class="pick-row">${card(h, s, why, !i, i + 1)}<div class="reach">${h.tel ? `<a class="btn" href="tel:${h.tel}" aria-label="${h.name} ${L("전화", "phone")} ${h.tel}">${L("전화", "Call")} ${h.tel}</a>` : `<span>${L("확인된 전화번호가 없어요", "No confirmed phone number")}</span>`}${km ? `<span>${L(`직선거리 약 ${km}km`, `About ${km} km in a straight line`)}</span>` : ""}</div></div>`;
+const pick = (h, s, why, i, km = 0) => `<div class="pick-row">${card(h, s, why, !i, i + 1)}<div class="reach">${h.tel ? `<a class="btn" href="tel:${h.tel}" aria-label="${h.name} ${L("전화", "phone")} ${h.tel}">${L("전화", "Call")} ${h.tel}</a>` : `<span>${L("확인된 전화번호가 없어요", "No confirmed phone number")}</span>`}${km ? `<span>${L(`직선거리 약 ${km}km`, `About ${km} km in a straight line`, `直线距离约 ${km} 公里`, `直線距離で約 ${km} km`)}</span>` : ""}</div></div>`;
 /* AI가 쓴 글의 숫자(가격, 시간, 전화번호)가 찻집 자료에 있는지 보기 */
 const backed = (h, text) => { const facts = JSON.stringify(h) + " " + kmFrom(h) + "km"; return (text.match(/\d[\d,.:-]*\d/g) || []).every(n => facts.includes(n)); };
 function showToday(focus) {
   const { date, late } = openPlaces();
   $("tDate").textContent = new Date(date).toLocaleDateString(L("ko-KR", "en-GB"), { timeZone: "UTC", month: "long", day: "numeric", weekday: "long" });
   $("tTitle").textContent = late ? L("내일의 찻집 추천", "Teahouse picks for tomorrow") : L("오늘의 찻집 추천", "Today's teahouse picks");
-  $("tSay").textContent = late ? L("오늘은 들를 시간이 남은 찻집이 거의 없어요. 내일 여는 곳에서 골라 드려요.", "Few teahouses are open late enough to visit now, so we pick from those open tomorrow.")
-    : L("질문 여섯 개에 답하면 오늘 문 여는 찻집 가운데 잘 맞는 곳을 세 곳까지 골라 드려요.", "Answer six questions and we pick up to three teahouses open today.");
+  $("tSay").textContent = late ? L("오늘은 들를 시간이 남은 찻집이 거의 없어요. 내일 여는 곳에서 골라 드려요.", "Few teahouses are open late enough to visit now, so we pick from those open tomorrow.", "现在还营业的茶馆不多，所以从明天营业的茶馆中挑选。", "今から行ける遅くまで営業の茶房が少ないので、明日営業する茶房から選びます。")
+    : L("질문 여섯 개에 답하면 오늘 문 여는 찻집 가운데 잘 맞는 곳을 세 곳까지 골라 드려요.", "Answer six questions and we pick up to three teahouses open today.", "回答六个问题，我们会从今天营业的茶馆中挑选最多三家。", "6つの質問に答えると、今日営業している茶房から最大3軒を選びます。");
   const sent = sentPicks();
   $("tMap").hidden = !advised && !sent.length;
   if (sent.length) {
@@ -516,7 +723,7 @@ function showToday(focus) {
       <div class="go"><button class="btn" id="tSkip" type="button">${L("기다리지 않고 기본 추천 보기", "Skip and see standard picks")}</button></div>`;
     $("tSkip").onclick = () => { aiTurn++; ai = null; showToday(true); };
   } else if (advised) {
-    if (!late) $("tSay").textContent = L("오늘 문 여는 찻집 가운데 고른 답과 가장 잘 맞는 곳이에요.", "These match your answers best among the teahouses open today.");
+    if (!late) $("tSay").textContent = L("오늘 문 여는 찻집 가운데 고른 답과 가장 잘 맞는 곳이에요.", "These match your answers best among the teahouses open today.", "这些是今天营业的茶馆中，最符合你回答的地方。", "今日営業している茶房のうち、回答にいちばん合うお店です。");
     const byAI = ai?.best, r = advise(), lack = r.lack(byAI || r.best, byAI), said = h => byAI && ai.reason[h.id]; if (byAI) r.best = byAI;
     const line = h => said(h) ? L("AI가 고른 까닭: ", "Why AI picked it: ") + esc(said(h)) : r.why(h) && L("고른 답과 맞는 점: ", "Matches: ") + r.why(h);
     if (byAI) $("tSay").textContent = L("AI가 고른 답과 바라는 점을 읽고 고른 곳이에요.", "AI read your answers and wishes and picked these.");
@@ -547,7 +754,7 @@ function showToday(focus) {
       e.preventDefault();
       const left = TODAY.map((q, i) => i).filter(i => answers[i] === undefined);
       if (left.length) {
-        $("tMiss").textContent = L(`아직 답하지 않은 질문이 있어요: ${left.map(i => i + 1 + "번").join(", ")}`, `Please answer question ${left.map(i => i + 1).join(", ")}.`);
+        $("tMiss").textContent = L(`아직 답하지 않은 질문이 있어요: ${left.map(i => i + 1 + "번").join(", ")}`, `Please answer question ${left.map(i => i + 1).join(", ")}.`, `还有问题没有回答：第 ${left.map(i => i + 1).join("、")} 题`, `まだ答えていない質問があります：${left.map(i => i + 1 + "問目").join("、")}`);
         $("tQ" + left[0]).querySelector("input").focus(); return;
       }
       advised = true; ai = null; todayRun++; if (AI) askAI(); showToday(true);
@@ -562,58 +769,96 @@ $("toList").onclick = () => glide($("count"));
 $("toMap").onclick = () => glide($("finder"));
 new IntersectionObserver(([e]) => $("toMap").classList.toggle("show", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(document.querySelector(".sea"));
 
-/* ---------- 한국어와 영어 바꾸기 ----------
-   누르면 새로 고치지 않고 모든 글을 바꿉니다. 고른 조건, 지도 위치, 테스트 답은 그대로 둡니다. */
+/* ---------- 언어 바꾸기 (한국어, English, 中文, 日本語) ----------
+   새로 고치지 않고 모든 글을 바꿉니다. 고른 조건, 지도 위치, 테스트 답, 내 찻집은 그대로 둡니다. */
 const copy = x => JSON.parse(JSON.stringify(x));
 const KO = copy({ REGION, MOOD, QUIET, PARK, TYPES });
 const teaKo = Object.fromEntries(Object.entries(TEA).map(([k, v]) => [k, v[0]])), chipKo = CHIPS.map(c => c[1]);
 const [cy, cm, cd] = CHECKED.match(/\d+/g).map(Number);
-const checkedEn = new Date(Date.UTC(cy, cm - 1, cd)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const words = {}; // 검색은 어느 언어로 해도 찾게 두 언어를 함께 담음
+const checkedText = () => localDate(cy, cm, cd);
+const words = {}; // 검색은 어느 언어로 해도 찾게 여러 언어를 함께 담음
 for (const h of HOUSES) {
   const e = EN.HOUSES[h.id] || {};
   h.ko = { ...h };
   words[h.id] = [h.name, h.addr, REGION[h.region], h.desc, ...h.menu, ...h.tea.map(t => TEA[t][0]),
     e.name, e.addr, EN.REGION[h.region], e.desc, ...(e.menu || []), ...h.tea.map(t => EN.TEA[t])].join("");
 }
+/* zh.js, ja.js 불러오기: 영어 묶음(EN)을 바탕으로 그 언어 글을 덮어써요.
+   찻집 글은 H 사전(영어 문장 → 번역)으로 바꾸고, 없는 문장은 영어로 둬요. 찻집 이름과 주소는 영어 그대로예요. */
+const loading = {};
+function loadLang(l) {
+  if (l === "ko" || PACKS[l] || !LANGS[l]) return Promise.resolve();
+  return loading[l] ||= new Promise((ok, no) => {
+    const sc = document.createElement("script");
+    sc.src = `${l}.js`;
+    sc.onload = () => {
+      const X = self.I18N?.[l]; if (!X) return no();
+      const H = X.H || {}, t = v => Array.isArray(v) ? v.map(t) : typeof v === "string" ? (H[v] ?? v) : v;
+      const pack = { ...EN, ...X, T: X.T || {}, HOUSES: {} };
+      for (const id in EN.HOUSES) { const e = EN.HOUSES[id], o = {}; for (const k in e) o[k] = k === "name" || k === "addr" ? e[k] : t(e[k]); pack.HOUSES[id] = o; }
+      PACKS[l] = pack;
+      for (const h of HOUSES) { const e = pack.HOUSES[h.id] || {}; words[h.id] += [e.desc, ...(e.menu || []), ...h.tea.map(k => pack.TEA[k]), pack.REGION[h.region]].join(""); }
+      ok();
+    };
+    sc.onerror = () => { delete loading[l]; no(); };
+    document.head.append(sc);
+  });
+}
 const fixed = [...document.querySelectorAll("[data-en]")].map(el => [el, el.dataset.at, el.dataset.at ? el.getAttribute(el.dataset.at) : el.innerHTML]);
 function applyLang() {
-  document.documentElement.lang = lang;
-  document.title = L("제주다실", "Jeju Dasil");
+  document.documentElement.lang = LANGS[lang][1];
+  document.title = L("제주다실", "Jeju Dasil", "济州茶室", "済州茶室");
   for (const [el, at, ko] of fixed) at ? el.setAttribute(at, L(ko, el.dataset.en)) : el.innerHTML = L(ko, el.dataset.en);
-  Object.assign(REGION, L(KO, EN).REGION); Object.assign(MOOD, L(KO, EN).MOOD); Object.assign(QUIET, L(KO, EN).QUIET);
-  Object.assign(PARK, L(KO, EN).PARK); Object.assign(TYPES, L(KO, EN).TYPES);
-  for (const k in TEA) TEA[k][0] = L(teaKo, EN.TEA)[k];
-  CHIPS.forEach((c, i) => c[1] = L(chipKo[i], EN.CHIPS[c[0]]));
-  for (const h of HOUSES) Object.assign(h, L(h.ko, EN.HOUSES[h.id]));
+  Object.assign(REGION, L(KO, P()).REGION); Object.assign(MOOD, L(KO, P()).MOOD); Object.assign(QUIET, L(KO, P()).QUIET);
+  Object.assign(PARK, L(KO, P()).PARK); Object.assign(TYPES, L(KO, P()).TYPES);
+  for (const k in TEA) TEA[k][0] = L(teaKo, P().TEA)[k];
+  CHIPS.forEach((c, i) => c[1] = L(chipKo[i], P().CHIPS[c[0]]));
+  for (const h of HOUSES) Object.assign(h, L(h.ko, P().HOUSES[h.id]));
   fill($("fRegion"), REGION); fill($("fMood"), MOOD); fill($("fTea"), TEA);
   $("chips").innerHTML = CHIPS.map(c => `<button type="button" id="c-${c[0]}" data-k="${c[0]}" aria-pressed="${on.has(c[0])}">${c[1]}</button>`).join("");
   $("total").textContent = HOUSES.length;
-  $("checked").textContent = L(CHECKED, checkedEn);
+  $("checked").textContent = L(CHECKED, checkedText());
   $("legend").innerHTML = Object.values(TEA).map(t => `<span>${cupIcon(t[1])}${t[0]}</span>`).join("") + `<span>${cupIcon("#66757a")}${L("차 종류 확인 필요", "Tea type unconfirmed")}</span>`;
-  $("lang").textContent = L("English", "한국어");
-  $("lang").lang = L("en", "ko");
+  $("langNow").textContent = LANGS[lang][0];
+  document.querySelectorAll("#langMenu [data-lang]").forEach(b => b.setAttribute("aria-checked", b.dataset.lang === lang));
+  navMine();
+  dispatchEvent(new CustomEvent("jd-lang", { detail: lang })); // account.js 같은 다른 글도 바꾸게 알려요
 }
 const keep = v => { try { return v ? localStorage.setItem("lang", v) : localStorage.getItem("lang"); } catch { return null; } };
-$("lang").onclick = () => {
-  lang = L("en", "ko"); keep(lang); applyLang(); render();
+/* 언어 단추 하나를 누르면 네 가지 언어 중에서 고르는 작은 메뉴가 열려요 */
+const langBtn = $("lang"), langMenu = $("langMenu");
+const menuOpen = open => { langMenu.hidden = !open; langBtn.setAttribute("aria-expanded", open); if (open) (langMenu.querySelector('[aria-checked="true"]') || langMenu.querySelector("button")).focus(); };
+langBtn.onclick = () => menuOpen(langMenu.hidden);
+document.addEventListener("click", e => { if (!langMenu.hidden && !e.target.closest(".langbox")) menuOpen(false); });
+langMenu.addEventListener("keydown", e => {
+  const items = [...langMenu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "Escape") { menuOpen(false); langBtn.focus(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+});
+async function setLang(l) {
+  if (!LANGS[l]) l = "ko";
+  try { await loadLang(l); } catch { alert("Could not load this language. Please check your connection."); return; }
+  lang = l; keep(l); applyLang(); render();
   if (!$("quiz").hidden) showQuiz();
   if (!$("today").hidden) showToday();
-};
-const asked = new URLSearchParams(location.search).get("lang"); // 영어로 보낸 링크는 영어로 열기
-if (asked === "en" || asked === "ko") {
+  if (!$("mine").hidden) showMine();
+}
+langMenu.addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (!b) return; menuOpen(false); langBtn.focus(); setLang(b.dataset.lang); });
+const asked = new URLSearchParams(location.search).get("lang"); // 언어를 정해 보낸 링크는 그 언어로 열기
+if (LANGS[asked]) {
   keep(asked);
   try { history.replaceState(null, "", location.pathname + location.hash); } catch {}
 }
-lang = (asked || keep()) === "en" ? "en" : "ko";
+const firstLang = LANGS[asked] ? asked : LANGS[keep()] ? keep() : "ko";
+lang = firstLang === "en" ? "en" : "ko"; // 중국어·일본어는 글 묶음을 불러온 뒤에 바꿔요 (맨 아래)
 applyLang();
 
 /* ---------- 화면 전환 ---------- */
 function route() {
-  const page = { "#quiz": "quiz", "#today": "today" }[location.hash.split("-")[0]] || "finder";
-  for (const id of ["finder", "quiz", "today"]) $(id).hidden = id !== page;
+  const page = { "#quiz": "quiz", "#today": "today", "#mine": "mine" }[location.hash.split("-")[0]] || "finder";
+  for (const id of ["finder", "quiz", "today", "mine"]) $(id).hidden = id !== page;
   const fab = document.querySelector(".chat-fab"); if (fab) fab.hidden = page !== "finder"; // 대화창 단추는 첫 화면에만 (질문 단추를 가리지 않게)
-  for (const [nav, id] of [["navFind", "finder"], ["navQuiz", "quiz"]]) id === page ? $(nav).setAttribute("aria-current", "page") : $(nav).removeAttribute("aria-current");
+  for (const [nav, id] of [["navFind", "finder"], ["navQuiz", "quiz"], ["navMine", "mine"]]) id === page ? $(nav).setAttribute("aria-current", "page") : $(nav).removeAttribute("aria-current");
   scrollTo(0, 0);
   if (page === "quiz") {
     const [, given, then] = location.hash.split("-"); // 카카오톡에서 넘어온 답
@@ -623,9 +868,12 @@ function route() {
     }
     showQuiz();
     if (then === "save" && picks.length === ASK.length) $("qSave").click();
-  } else if (page === "today") showToday(); else drawPins();
+  } else if (page === "today") showToday();
+  else if (page === "mine") { showMine(); $("mQ").value || $("mTitle").focus(); syncMine(); }
+  else drawPins();
 }
 addEventListener("hashchange", route);
 render(false);
 route();
+if (firstLang === "zh" || firstLang === "ja") setLang(firstLang);
 }

@@ -2,7 +2,7 @@
 New-Item -ItemType Directory -Force "$ai/req", "$ai/ans" | Out-Null
 $l = New-Object Net.HttpListener; $l.Prefixes.Add('http://localhost:8123/'); $l.Start()
 $types = @{'.html'='text/html; charset=utf-8';'.css'='text/css; charset=utf-8';'.js'='text/javascript; charset=utf-8';'.png'='image/png'}
-$files = '/index.html','/chat.html','/style.css','/app.js','/data.js','/en.js','/art.js','/account.js'
+$files = '/index.html','/chat.html','/style.css','/app.js','/data.js','/en.js','/art.js','/account.js','/zh.js','/ja.js'
 $born = @{}
 New-Item -ItemType Directory -Force "$ai/chat/req", "$ai/chat/ans" | Out-Null
 function Send-Json($c, $code, $bytes) { $c.Response.StatusCode = $code; $c.Response.ContentType = 'application/json; charset=utf-8'; $c.Response.OutputStream.Write($bytes, 0, $bytes.Length) }

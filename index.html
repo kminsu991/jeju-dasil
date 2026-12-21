@@ -23,7 +23,8 @@
 <body>
 <header class="top">
   <a class="brand" href="#" data-en="Jeju Dasil">제주다실</a>
-  <nav><a href="#" id="navFind" data-en="Teahouses">찻집 찾기</a><a href="#quiz" id="navQuiz" data-en="Tea type">나의 차 유형</a><button id="lang" type="button" lang="en">English</button></nav>
+  <nav><a href="#" id="navFind" data-en="Teahouses">찻집 찾기</a><a href="#quiz" id="navQuiz" data-en="Tea type"><span class="wideonly">나의 </span>차 유형</a><a href="#mine" id="navMine">내 찻집</a><div class="langbox"><button id="lang" type="button" title="Language · 언어 · 语言 · 言語" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span class="sr"><span id="langNow">한국어</span> (Language · 언어 · 语言 · 言語)</span></button><div id="langMenu" class="langmenu" role="menu" aria-label="Language / 언어" hidden><button type="button" data-lang="ko" lang="ko" aria-checked="true" role="menuitemradio">한국어</button><button type="button" data-lang="en" lang="en" aria-checked="false" role="menuitemradio">English</button><button type="button" data-lang="zh" lang="zh-Hans" aria-checked="false" role="menuitemradio">中文(简体)</button><button type="button" data-lang="ja" lang="ja" aria-checked="false" role="menuitemradio">日本語</button></div></div></nav>
+
 </header>
 
 <main id="finder">
@@ -92,7 +93,37 @@
   <section class="plan" id="tBody"></section>
 </main>
 
+<main id="mine" hidden>
+  <section class="lead-in">
+    <h1 id="mTitle" tabindex="-1" data-en="My teahouses">내 찻집</h1>
+    <p data-en="Keep the teahouses you want to visit, and the ones you've been to. You can use it without logging in.">가고 싶은 찻집은 찜하고, 다녀온 찻집은 '다녀왔어요'로 남겨 두세요. 로그인하지 않아도 쓸 수 있어요.</p>
+    <p data-en="Without logging in, the list stays in this browser only, and clearing your browser data erases it. Log in to keep it in your account and see it on other devices.">로그인하지 않으면 이 브라우저에만 저장되고, 브라우저 기록을 지우면 목록도 지워져요. 로그인하면 내 계정에 저장돼서 다른 기기에서도 볼 수 있어요.</p>
+    <div class="mfile"><button class="btn" id="mSave" type="button" data-en="Save as an image">이미지로 저장</button><button class="btn" id="mOpen" type="button" data-en="View saved image">저장한 이미지 보기</button></div>
+    <p id="mMsg" role="status"></p>
+  </section>
+  <section class="plan">
+    <form id="mForm" class="filters" role="search"><label for="mQ" class="mlabel" data-en="Find a teahouse to add">찻집을 찾아 넣기</label><input id="mQ" type="search" placeholder="찻집 이름이나 동네로 찾기" data-at="placeholder" data-en="Search by teahouse name or area"></form>
+    <p id="mFoundNote" class="mnote" role="status"></p>
+    <ul id="mFound" class="mlist"></ul>
+    <h2 id="mFavH"></h2>
+    <ul id="mFav" class="mlist"></ul>
+    <h2 id="mBeenH"></h2>
+    <ul id="mBeen" class="mlist"></ul>
+  </section>
+</main>
+
 <dialog id="detail" aria-labelledby="dName"></dialog>
+<dialog id="mshot" aria-labelledby="shotTitle">
+  <div class="shotwrap">
+    <div class="shothead"><h2 id="shotTitle" data-en="Saved image">저장한 이미지</h2><button type="button" class="x" data-close aria-label="닫기" data-at="aria-label" data-en="Close">×</button></div>
+    <div id="shotBody"></div>
+    <div class="shotbtns">
+      <button type="button" class="btn main" id="shotAdd" hidden data-en="Add this list to My teahouses">이 그림의 목록을 내 찻집에 더하기</button>
+      <label class="btn"><span data-en="Open another image">다른 이미지 열기</span><input id="shotFile" type="file" accept="image/png,image/*" hidden></label>
+      <button type="button" class="btn" data-close data-en="Close">닫기</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="shot" aria-labelledby="sName"></dialog>
 
 <script src="data.js"></script>

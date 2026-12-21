@@ -7,7 +7,7 @@ const EN = {
   TEA: { green:"Green tea & matcha", black:"Black & milk tea", dark:"Pu-erh & oolong", herb:"Flower & blended tea", hanbang:"Korean herbal tea" },
   QUIET: { quiet:"Quiet", mid:"Moderate", busy:"Busy", none:"Not enough info" },
   PARK: { yes:"Parking available", near:"Parking nearby", none:"Parking unconfirmed" },
-  CHIPS: { open:"Open today", quiet:"Quiet", solo:"Good for solo visits", park:"Parking", cls:"Tea classes" },
+  CHIPS: { open:"Open today", quiet:"Quiet", solo:"Good for solo visits", park:"Parking", cls:"Tea classes", fav:"Saved" },
   DAY: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
   PLACES: { "한라산":"Hallasan", "새별오름":"Saebyeol Oreum", "거문오름":"Geomun Oreum", "다랑쉬오름":"Darangshi Oreum", "따라비오름":"Ttarabi Oreum", "수월봉":"Suwolbong", "송악산":"Songaksan", "산방산":"Sanbangsan", "성산일출봉":"Seongsan Ilchulbong",
     "제주시":"Jeju City", "애월":"Aewol", "한림":"Hallim", "조천":"Jocheon", "구좌":"Gujwa", "성산":"Seongsan", "표선":"Pyoseon", "남원":"Namwon", "서귀포":"Seogwipo", "중문":"Jungmun", "대정":"Daejeong" },

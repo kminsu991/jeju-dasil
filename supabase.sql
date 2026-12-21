@@ -89,3 +89,46 @@ end $$;
 revoke all on function public.check_record() from public, anon, authenticated;
 create trigger check_record before insert on public.records
   for each row execute function public.check_record();
+
+-- 3. 내 찻집 (찜, 다녀왔어요) --------------------------------------------------
+-- 로그인한 사람만 씁니다. 로그인 없이 쓰면 브라우저(localStorage "mine")에만 남아요.
+create table public.my_places (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  house_id   text not null check (house_id ~ '^[a-z0-9-]{1,40}$'),
+  fav        boolean not null default false,
+  been_on    date,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, house_id),
+  check (fav or been_on is not null)
+);
+alter table public.my_places enable row level security;
+revoke all on public.my_places from anon, authenticated;
+grant select, delete on public.my_places to authenticated;
+grant insert (house_id, fav, been_on) on public.my_places to authenticated;
+grant update (house_id, fav, been_on) on public.my_places to authenticated;
+
+create policy "내 찻집만 읽기" on public.my_places
+  for select to authenticated using (user_id = (select auth.uid()));
+create policy "내 찻집만 넣기" on public.my_places
+  for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "내 찻집만 고치기" on public.my_places
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "내 찻집만 지우기" on public.my_places
+  for delete to authenticated using (user_id = (select auth.uid()));
+
+-- 고친 때를 남기고, 한 사람당 200곳까지만 받아요.
+create function public.check_my_place() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.updated_at := now();
+  if new.been_on is not null and (new.been_on < date '2020-01-01' or new.been_on > current_date + 1) then
+    raise exception 'bad_date';
+  end if;
+  if tg_op = 'INSERT' and (select count(*) from public.my_places where user_id = new.user_id) >= 200 then
+    raise exception 'place_limit';
+  end if;
+  return new;
+end $$;
+revoke all on function public.check_my_place() from public, anon, authenticated;
+create trigger check_my_place before insert or update on public.my_places
+  for each row execute function public.check_my_place();

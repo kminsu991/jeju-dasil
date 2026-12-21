@@ -215,3 +215,58 @@ legend{font:700 21px/1.4 var(--serif);padding:0;margin-bottom:10px}
 .acct .conds dt{color:var(--soft)}.acct .conds dd{margin:0;font-weight:600}.acct .conds dd.none{font-weight:400;color:var(--soft)}
 .acct .stops{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}.acct .stops li span{display:block;color:var(--soft);font-size:14px}
 .acct .btn.danger{color:#a03a22;border-color:#a03a22}.acct .confirm{padding:12px 14px;border:1px solid #a03a22;border-radius:6px}.acct .confirm p{margin:0 0 10px}
+
+/* ---------- 내 찻집 (다실 지도에서 가져옴) ---------- */
+.marks{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.mark{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--sea);border-radius:999px;background:var(--sheet);color:var(--sea);font:inherit;font-weight:600;cursor:pointer}
+.mark[aria-pressed=true]{background:var(--sea);color:#fff}
+.mark small{font-weight:400;font-size:13px;opacity:.85}
+.facts .mk{color:var(--sea);font-weight:600}
+#mine{min-height:calc(100vh - 60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+.mfile{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.mfile .btn{border-color:var(--paper);color:var(--paper);cursor:pointer;font:inherit;font-weight:500}
+#mMsg{margin-top:12px;min-height:1.5em}
+.mlabel{display:block;font-weight:600;margin-bottom:8px}
+.mnote{margin:10px 0 0;color:var(--muted,#5b6669)}
+.mlist{list-style:none;margin:0 0 28px;padding:0}
+.plan #mFavH,.plan #mBeenH{font-size:24px;margin:26px 0 4px}
+.mrow{display:flex;align-items:center;gap:16px;border-top:1px solid var(--line);padding:10px 0}
+.mrow .card{flex:1;grid-template-columns:72px minmax(0,1fr);gap:14px;padding:4px 0;align-items:center}
+.mrow .card h2{font-size:19px}.mrow .card .where{margin:2px 0 0}.mrow .card .why{margin:4px 0 0;font-size:14px}
+.mrow .marks{margin:0;flex:none}
+#mQ{width:100%;height:48px;padding:0 14px;border:1px solid #8d9894;border-radius:6px;background:var(--sheet);font:inherit}
+@media(max-width:700px){.mrow{flex-wrap:wrap;gap:8px}.mrow .card{flex-basis:100%}.mrow .marks{margin-left:86px;flex:1 1 auto;min-width:0}.mark{padding:0 12px}}
+@media(max-width:860px){#mine{grid-template-columns:minmax(0,1fr);min-height:0}}
+.ncount{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#22282a;font-size:13px;font-weight:700;text-align:center;line-height:22px}
+@media(max-width:480px){.wideonly{display:none}.top{padding:0 10px}.brand{font-size:19px}nav a{padding:10px 5px;font-size:14px}#lang{margin-left:4px;padding:0 8px;font-size:14px}.ncount{min-width:18px;line-height:18px;padding:0 4px;font-size:12px}}
+/* 저장한 이미지 보기 */
+#mshot .shotwrap{padding:20px 22px 22px}
+.shothead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.shothead h2{font-size:22px}
+#mshot .x{min-width:44px;min-height:44px;border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--ink)}
+#shotBody img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+.shotbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.shotbtns .btn{cursor:pointer;font:inherit;font-weight:500}
+/* ---------- 언어 메뉴 (지구본 단추) ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.langbox{position:relative;align-self:center;margin-left:8px}
+#lang{display:inline-flex;align-items:center;gap:6px;margin-left:0}
+#lang[aria-expanded=true]{background:var(--sea)}
+.langmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:150px;padding:6px;border-radius:8px;background:var(--sheet);box-shadow:0 8px 24px #0004;display:flex;flex-direction:column}
+.langmenu[hidden]{display:none}
+.langmenu button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
+.langmenu button:hover,.langmenu button:focus-visible{background:#2c465014}
+.langmenu button[aria-checked=true]{font-weight:700;color:var(--sea)}
+.langmenu button[aria-checked=true]::before{content:"✓ "}
+#lang{justify-content:center;min-width:44px;padding:0 9px}
+@media(max-width:480px){.langbox{margin-left:4px}#lang{min-width:44px;padding:0 9px}}
+/* 휴대폰: 언어 단추와 로그인 단추가 생겨 위 메뉴가 좁아요. 제목은 줄지 않게 두고 메뉴 글을 조금 작게 */
+.brand{flex:none;margin-right:6px}
+@media(max-width:420px){.top{padding:0 8px}.brand{font-size:17px}.top nav a{padding:10px 4px;font-size:13px;letter-spacing:-.01em}.langbox,.acct-btn{margin-left:3px}#lang,.acct-btn{min-width:40px;padding:0 7px}.ncount{min-width:18px;padding:0 4px;font-size:12px;line-height:18px}}
+@media(max-width:420px){html[lang=ja] .top nav a,html[lang=zh-Hans] .top nav a{padding:10px 3px;font-size:12px;letter-spacing:-.03em}html[lang=ja] .brand,html[lang=zh-Hans] .brand{font-size:16px}}
+@media(max-width:370px){.brand{font-size:15px}.top nav a{padding:10px 3px;font-size:12px}#lang,.acct-btn{min-width:36px;padding:0 5px}}
+@media(max-width:340px){#navFind{display:none}} /* 아주 좁은 휴대폰: 제목(제주다실)을 눌러도 찻집 찾기로 가니 이 메뉴는 숨겨요 */
+/* 중국어·일본어 화면의 한국어 찻집 이름 */
+.koname{display:block;margin-top:2px;font:400 13px/1.4 var(--sans);color:var(--soft)}
+/* 휴대폰 내 찻집: 찜·다녀왔어요 단추를 사진 오른쪽 아래에 한 줄로 (날짜는 '다녀온 곳' 목록에 이미 있어요) */
+@media(max-width:700px){.mrow{gap:6px;padding:12px 0}.mrow .marks{flex-wrap:nowrap;gap:8px}.mrow .mark{padding:0 12px;font-size:14px}.mrow .mark small{display:none}}
