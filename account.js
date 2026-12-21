@@ -2,7 +2,7 @@
    - 처음 화면에서 '로그인 없이 쓰기' / '로그인하고 쓰기'를 골라요.
    - 가입은 아이디와 비밀번호만 받아요. Supabase Auth 에는 '아이디@jeju-dasil.invalid' 형태의 가짜 이메일로 넣어요(메일은 가지 않아요).
      비밀번호는 Supabase 가 되돌릴 수 없는 해시(bcrypt)로 저장해요.
-   - 로그인하면 차 도우미의 코스 카드와 오늘의 추천 결과를 records 표에 남겨요(날짜·시간, 조건, 찻집과 이유).
+   - 로그인하면 AI 차 추천 도우미의 코스 카드만 records 표에 남겨요(오늘의 추천은 남기지 않아요)(날짜·시간, 조건, 찻집과 이유).
      '내 추천 기록'에서 목록을 보고, 하나를 열어 자세히 보고, 지울 수 있어요. 로그인 없이 쓰면 아무것도 보내지 않아요.
    - 여기에는 공개용 키(publishable)만 있어요. 이 키로는 접근 규칙(RLS) 때문에 자기 기록만 읽고 쓸 수 있어요.
      관리자용 키(secret / service_role)는 절대 이 파일이나 저장소에 넣지 마세요. 표와 규칙은 supabase.sql 에 있어요.
@@ -17,30 +17,30 @@
     "Cancel": "取消", "Chosen": "已选定", "Close": "关闭", "Confirm password": "确认密码", "Could not reach the server. Check your connection.": "无法连接服务器，请检查网络。",
     "Delete this record": "删除这条记录", "Delete this record? This cannot be undone.": "要删除这条记录吗？删除后无法恢复。", "Delete": "删除", "Getting around": "交通方式",
     "How would you like to use Jeju Dasil?": "你想怎样使用济州茶室？", "ID": "账号", "Loading…": "正在加载…", "Log in and use": "登录后使用", "Log in": "登录", "Log out": "退出登录",
-    "Logged in.": "已登录。", "My conditions": "我说的条件", "My picks": "我的推荐记录", "No conditions": "没有条件", "No picks yet. Get a course from the tea helper or today's picks.": "还没有推荐记录。在选茶助手里获得路线，或使用今日推荐后会保存在这里。",
+    "Logged in.": "已登录。", "My conditions": "我说的条件", "My picks": "我的推荐记录", "No conditions": "没有条件", "No picks yet. Get a course from the AI tea helper.": "还没有推荐记录。在 AI 选茶助手里获得路线后会保存在这里。",
     "No reason saved.": "没有保存推荐理由。", "Not given": "未说明", "Other": "其他", "Password": "密码", "Picked by AI": "AI 推荐", "Picked by rules": "按规则推荐", "Picks and reasons": "推荐的茶馆和理由",
     "Please try again later.": "请稍后再试。", "Record deleted.": "记录已删除。", "Sign up and start": "注册并开始", "Sign up": "注册", "Signed up. Your picks will be saved from now on.": "注册成功。从现在起会保存你的推荐记录。",
-    "Start right away. Nothing is saved.": "马上开始使用，不保存任何记录。", "Tea helper": "选茶助手", "That ID is taken. Please try another.": "这个账号已被使用，请换一个。",
+    "Start right away. Nothing is saved.": "马上开始使用，不保存任何记录。", "AI tea helper": "AI 选茶助手", "That ID is taken. Please try another.": "这个账号已被使用，请换一个。",
     "The ID or password is not correct.": "账号或密码不正确。", "The two passwords do not match.": "两次输入的密码不一致。", "This record was already deleted.": "这条记录已被删除。", "Time": "可用时间",
     "Today's picks": "今日推荐", "Too many tries. Please wait a minute.": "尝试次数过多，请稍后再试。", "Use 4–20 lowercase letters, numbers or _ for your ID.": "账号请使用 4~20 位小写英文字母、数字或 _。",
     "Use 8–64 characters for your password.": "密码请使用 8~64 个字符。", "Use without logging in": "不登录直接使用", "We never ask for your name, phone or email. Your password is stored only as a one-way hash.": "我们不会询问你的姓名、电话或邮箱。密码只以无法还原的哈希形式保存。",
     "With": "同行", "You can keep up to 100 records. Delete old ones to save more.": "最多可保存 100 条记录。删除旧记录后可以继续保存。", "You chose this course": "你选定了这条路线",
-    "You were logged out. Please log in again.": "登录已失效，请重新登录。", "Your tea helper courses and today's picks are saved.": "会保存选茶助手的路线和今日推荐的结果。"
+    "You were logged out. Please log in again.": "登录已失效，请重新登录。", "Your AI tea helper courses are saved.": "会保存 AI 选茶助手给出的路线。"
   };
   const JA = {
     "4–20 lowercase letters, numbers or _": "英小文字・数字・_ で4〜20文字", "8–64 characters": "8〜64文字", "Area": "エリア", "Back to list": "一覧に戻る", "Back": "戻る",
     "Cancel": "やめる", "Chosen": "決定", "Close": "閉じる", "Confirm password": "パスワード（確認）", "Could not reach the server. Check your connection.": "サーバーにつながりませんでした。接続を確認してください。",
     "Delete this record": "この記録を消す", "Delete this record? This cannot be undone.": "この記録を消しますか？消すと元に戻せません。", "Delete": "消す", "Getting around": "移動手段",
     "How would you like to use Jeju Dasil?": "済州茶室をどのように使いますか？", "ID": "ID", "Loading…": "読み込み中…", "Log in and use": "ログインして使う", "Log in": "ログイン", "Log out": "ログアウト",
-    "Logged in.": "ログインしました。", "My conditions": "伝えた条件", "My picks": "おすすめ記録", "No conditions": "条件なし", "No picks yet. Get a course from the tea helper or today's picks.": "まだ記録がありません。お茶案内でコースを受け取るか、今日のおすすめを使うとここに残ります。",
+    "Logged in.": "ログインしました。", "My conditions": "伝えた条件", "My picks": "おすすめ記録", "No conditions": "条件なし", "No picks yet. Get a course from the AI tea helper.": "まだ記録がありません。AIお茶案内でコースを受け取るとここに残ります。",
     "No reason saved.": "理由は残っていません。", "Not given": "伝えていない", "Other": "その他", "Password": "パスワード", "Picked by AI": "AIが選んだ", "Picked by rules": "ルールで選んだ", "Picks and reasons": "おすすめの茶房と理由",
     "Please try again later.": "しばらくしてからもう一度お試しください。", "Record deleted.": "記録を消しました。", "Sign up and start": "登録して始める", "Sign up": "新規登録", "Signed up. Your picks will be saved from now on.": "登録しました。これからはおすすめが記録されます。",
-    "Start right away. Nothing is saved.": "すぐに使えます。記録は残しません。", "Tea helper": "お茶案内", "That ID is taken. Please try another.": "このIDはすでに使われています。別のIDにしてください。",
+    "Start right away. Nothing is saved.": "すぐに使えます。記録は残しません。", "AI tea helper": "AIお茶案内", "That ID is taken. Please try another.": "このIDはすでに使われています。別のIDにしてください。",
     "The ID or password is not correct.": "IDまたはパスワードが違います。", "The two passwords do not match.": "2つのパスワードが一致しません。", "This record was already deleted.": "この記録はすでに消されています。", "Time": "使える時間",
     "Today's picks": "今日のおすすめ", "Too many tries. Please wait a minute.": "試した回数が多すぎます。少し待ってからもう一度お試しください。", "Use 4–20 lowercase letters, numbers or _ for your ID.": "IDは英小文字・数字・_ で4〜20文字にしてください。",
     "Use 8–64 characters for your password.": "パスワードは8〜64文字にしてください。", "Use without logging in": "ログインせずに使う", "We never ask for your name, phone or email. Your password is stored only as a one-way hash.": "名前・電話番号・メールアドレスは聞きません。パスワードは元に戻せないハッシュでのみ保存します。",
     "With": "同行者", "You can keep up to 100 records. Delete old ones to save more.": "記録は100件まで残せます。古い記録を消すとまた残せます。", "You chose this course": "このコースに決めました",
-    "You were logged out. Please log in again.": "ログインが切れました。もう一度ログインしてください。", "Your tea helper courses and today's picks are saved.": "お茶案内のコースと今日のおすすめの結果を記録します。"
+    "You were logged out. Please log in again.": "ログインが切れました。もう一度ログインしてください。", "Your AI tea helper courses are saved.": "AIお茶案内のコースを記録します。"
   };
   const T = (ko, en, zh, ja) => { const l = document.documentElement.lang; return l === "en" ? en : l === "zh-Hans" ? (zh ?? ZH[en] ?? en) : l === "ja" ? (ja ?? JA[en] ?? en) : ko; };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -94,7 +94,7 @@
     const t = await token(); if (!t) return { error: "need_login" };
     let r;
     if (path === "records" && !body) {
-      r = await call("/rest/v1/records?select=*&order=created_at.desc&limit=100", { token: t });
+      r = await call("/rest/v1/records?select=*&source=eq.chat&order=created_at.desc&limit=100", { token: t });
       return r.status === 200 ? { records: r.data.map(row) } : { error: code(r) };
     }
     if (path === "records") {
@@ -125,7 +125,7 @@
     net: ["서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.", "Could not reach the server. Check your connection."]
   };
   const err = code => T(...(ERR[code] || ["잠시 뒤에 다시 해 주세요.", "Please try again later."]));
-  const FROM = { chat: ["차 도우미", "Tea helper"], today: ["오늘의 추천", "Today's picks"] }, BY = { ai: ["AI가 고름", "Picked by AI"], rule: ["규칙으로 고름", "Picked by rules"] };
+  const FROM = { chat: ["AI 차 추천 도우미", "AI tea helper"], today: ["오늘의 추천", "Today's picks"] }, BY = { ai: ["AI가 고름", "Picked by AI"], rule: ["규칙으로 고름", "Picked by rules"] };
   const two = n => String(n).padStart(2, "0"), hm = d => `${two(d.getHours())}:${two(d.getMinutes())}`;
   const when = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()} ${hm(d)}`; };
   const full = at => { const d = new Date(at); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${hm(d)}`; };
@@ -150,7 +150,7 @@
     if (v === "choose") {
       dlg.innerHTML = `<div class="acct-in"><h2 id="acctTitle">${T("제주다실을 어떻게 쓸까요?", "How would you like to use Jeju Dasil?")}</h2>
         <button type="button" class="way" id="aGuest"><b>${T("로그인 없이 쓰기", "Use without logging in")}</b><span>${T("지금처럼 바로 써요. 기록은 남기지 않아요.", "Start right away. Nothing is saved.")}</span></button>
-        <button type="button" class="way main" id="aLogin"><b>${T("로그인하고 쓰기", "Log in and use")}</b><span>${T("차 도우미와 오늘의 추천 결과를 내 추천 기록에 남겨요.", "Your tea helper courses and today's picks are saved.")}</span></button></div>`;
+        <button type="button" class="way main" id="aLogin"><b>${T("로그인하고 쓰기", "Log in and use")}</b><span>${T("AI 차 추천 도우미에서 받은 코스를 내 추천 기록에 남겨요.", "Your AI tea helper courses are saved.")}</span></button></div>`;
       dlg.querySelector("#aGuest").onclick = () => { store("guest"); dlg.close(); };
       dlg.querySelector("#aLogin").onclick = () => show("login");
     } else if (v === "login" || v === "signup") {
@@ -196,7 +196,7 @@
         box.innerHTML = cache.length ? `<ul class="recs">${cache.map((x, i) => `<li><button type="button" data-i="${i}">
             <span class="when">${when(x.at)} · ${T(...FROM[x.from])}${x.chosen ? ` · <em>${T("정한 코스", "Chosen")}</em>` : ""}</span>
             <b>${esc(x.places.map(p => p.name).join(" → "))}</b><span class="cond">${esc(condText(x.conditions))}</span></button></li>`).join("")}</ul>`
-          : `<p class="note">${T("아직 추천 기록이 없어요. 차 도우미에서 코스를 받거나 오늘의 추천을 받으면 여기에 남아요.", "No picks yet. Get a course from the tea helper or today's picks.")}</p>`;
+          : `<p class="note">${T("아직 추천 기록이 없어요. AI 차 추천 도우미에서 코스를 받으면 여기에 남아요.", "No picks yet. Get a course from the AI tea helper.")}</p>`;
         box.querySelectorAll(".recs button").forEach(b => b.onclick = () => show("one", "", cache[+b.dataset.i]));
       });
     } else if (v === "one") { // 기록 하나 자세히 + 지우기
@@ -231,7 +231,7 @@
 
   // 로그인한 사람만 추천 기록을 남겨요. 로그인하지 않았으면 서버로 아무것도 보내지 않아요.
   // rec: { from, by, conditions: { move, time, who, area, extra }, places: [{ order, id, name, reason }], memo } → 기록 번호(Promise) 또는 null
-  window.saveRecord = rec => me ? api("records", rec).then(r => r.id || null) : null;
+  window.saveRecord = rec => me && rec?.from === "chat" ? api("records", rec).then(r => r.id || null) : null;
   window.markChosen = id => { if (me && id) api("records/" + id + "/chosen", {}); };
 
   // 내 찻집(찜, 다녀왔어요)을 my_places 표에도 저장해요. app.js 가 로그인했을 때만 써요.
