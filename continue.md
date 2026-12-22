@@ -8,7 +8,7 @@
 
 ## 먼저 할 일
 아직 아무것도 고치지 말고 이 순서로 확인해 줘.
-1. `git fetch origin`을 하고, 작업 폴더가 `origin/main`보다 뒤처져 있는지 봐 줘. 이 폴더의 코드는 오래됐을 수 있어서, 최신 내용은 항상 `origin/main`이 기준이야. 폴더에 있는 파일은 지우거나 덮어쓰지 마.
+1. `git fetch origin`을 하고, 작업 폴더가 `origin/main`보다 뒤처져 있는지 봐 줘. 최신 내용은 항상 `origin/main`이 기준이야. 뒤처졌기만 하면 `git pull --ff-only`로 맞추고, 안 되면 억지로 맞추지 말고 알려 줘. 폴더에 있는 개인 파일은 지우거나 덮어쓰지 마.
 2. `origin/main`에 있는 문서를 읽어 줘. (예: `git show origin/main:CLAUDE.md`)
    - `CLAUDE.md`: 프로젝트 소개, 작업 규칙, 보안 규칙
    - `개발일지.md`: 날짜별로 한 일. 마지막 날짜를 특히 자세히 봐 줘.
