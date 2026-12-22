@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>제주다실 자동 시연</title>
+<!-- 발표용 자동 시연. PPT 3장의 '시연' 단추로 열어요.
+     진짜 사이트(index.html, chat.html, app.html)를 화면에 띄우고, 마우스 모양이 스스로 움직이며 진짜 단추를 눌러요.
+     - 로그인 정보와 저장소(localStorage)는 시연용 가짜로 바꿔서, 이 브라우저의 진짜 로그인이나 기록은 읽지도 바꾸지도 않아요.
+     - 가입자 서버(Supabase)로 가는 요청은 모두 여기서 가로채요. 밖으로 나가지 않아요. -->
+<style>
+  * { box-sizing:border-box; margin:0 }
+  html, body { height:100%; overflow:hidden; background:#213740; font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif; word-break:keep-all }
+  #stage { position:fixed; left:0; top:0; right:0; bottom:var(--bar); overflow:hidden; background:#f3f4ef; --z:1 }
+  iframe { position:absolute; left:0; top:0; border:0; transform-origin:0 0; opacity:0; transition:opacity .4s }
+  iframe.on { opacity:1 }
+  #shield { position:absolute; inset:0; cursor:default }
+  #cur { position:absolute; left:0; top:0; width:44px; height:44px; pointer-events:none; filter:drop-shadow(0 2px 4px #0007); transition:transform .9s cubic-bezier(.45,.05,.25,1) }
+  .ring { position:absolute; width:96px; height:96px; margin:-48px 0 0 -48px; border:6px solid #e4572e; border-radius:50%; pointer-events:none; animation:ring .9s ease-out both }
+  @keyframes ring { from { transform:scale(1.5); opacity:0 } 45% { transform:scale(.85); opacity:1 } 100% { transform:scale(1); opacity:1 } }
+  :root { --bar:132px }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:var(--bar); padding:0 40px; display:flex; align-items:center; gap:32px; color:#f3f4ef; background:#213740 }
+  #tag { flex:none; color:#e0ab35; font-size:22px; font-weight:700 }
+  #ttl { flex:none; font-size:34px; font-weight:700; white-space:nowrap }
+  #say { flex:1; font-size:26px; line-height:1.4 }
+  #keys { flex:none; font-size:15px; line-height:1.6; color:#a9bcc0; text-align:right }
+  #end { position:absolute; inset:0; display:grid; place-content:center; gap:20px; text-align:center; color:#f3f4ef; background:#213740f2 }
+  #end[hidden] { display:none }
+  #end h1 { font-size:52px } #end p { font-size:24px; color:#cfdadb }
+  #end button { justify-self:center; padding:14px 32px; border:0; border-radius:99px; background:#e0ab35; color:#1b2a30; font:700 22px inherit; font-family:inherit; cursor:pointer }
+  @media (max-width:1100px) { :root { --bar:120px } #bar { gap:18px; padding:0 20px } #tag { font-size:16px } #ttl { font-size:22px } #say { font-size:17px } #keys { display:none } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shield"></div>
+  <svg id="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11.2-6.6.9 3.8 7-2.9 1.5-3.7-7.1L4.6 20z" fill="#fff" stroke="#1b2a30" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <div id="end" hidden><h1>시연을 마쳤어요</h1><p>Alt + Tab 을 눌러 발표 자료로 돌아가세요.</p><button type="button" id="again">다시 보기</button></div>
+</div>
+<div id="bar" aria-live="polite"><span id="tag"></span><span id="ttl"></span><span id="say"></span><span id="keys">스페이스: 멈춤 / 계속<br>→ 다음 시연</span></div>
+
+<script>
+const $ = id => document.getElementById(id), stage = $("stage"), cur = $("cur");
+let frame = null, win = null, doc = null, Z = 1, paused = false, skip = false, run = 0;
+
+/* ---------- 기다리기: 멈춤, 건너뛰기, 다시 보기를 함께 처리해요 ---------- */
+class Skip extends Error {}
+class Stop extends Error {}
+async function wait(ms) {
+  const mine = run; let left = ms, was = performance.now();
+  while (left > 0 || paused) {
+    await new Promise(r => setTimeout(r, 50));
+    if (mine !== run) throw new Stop();
+    if (skip) throw new Skip();
+    const now = performance.now(); if (!paused) left -= now - was; was = now;
+  }
+}
+
+/* ---------- 사이트 화면 띄우기 ---------- */
+const DAY = 864e5, SUPA = /supabase\.co/;
+/* 화면의 코드가 돌기 전에 저장소와 서버 요청을 시연용으로 바꿔요 */
+function safe(w, login) {
+  const box = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  const local = box(), session = box();
+  local.setItem("lang", "ko"); session.setItem("jd_mode", login ? "login" : "guest");
+  if (login) local.setItem("jd_auth", JSON.stringify({ access_token: "demo", refresh_token: "demo", expires_at: (Date.now() + DAY) / 1000, id: "시연용" }));
+  Object.defineProperty(w, "localStorage", { value: local, configurable: true });
+  Object.defineProperty(w, "sessionStorage", { value: session, configurable: true });
+  if (w.localStorage !== local || w.sessionStorage !== session) throw new Error("저장소를 시연용으로 바꾸지 못했어요");
+  const real = w.fetch.bind(w), recs = [];
+  const reply = (status, data) => Promise.resolve(new w.Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } }));
+  w.fetch = (url, opt = {}) => {
+    const u = String(url?.url || url);
+    if (!SUPA.test(u)) return real(url, opt);
+    if (!/\/rest\/v1\/records/.test(u)) return reply(200, []);
+    if (opt.method === "POST") { const r = { ...JSON.parse(opt.body), id: "00000000-0000-4000-8000-" + String(recs.length + 1).padStart(12, "0"), created_at: new Date().toISOString(), chosen: false }; recs.unshift(r); return reply(201, [{ id: r.id }]); }
+    if (opt.method === "PATCH") { const r = recs.find(x => u.includes(x.id)); if (r) r.chosen = true; return reply(200, r ? [{ id: r.id }] : []); }
+    return reply(200, recs);
+  };
+  w.open = () => null;
+}
+async function open(page, login = false) {
+  const html = await (await fetch(page, { cache: "no-store" })).text();
+  const old = frame, f = document.createElement("iframe"); f.title = "제주다실";
+  stage.insertBefore(f, $("shield")); frame = f; win = f.contentWindow; fit();
+  doc = win.document; doc.open();
+  win.history.replaceState(null, "", new URL(page, location.href));
+  safe(win, login);
+  doc.write(html); doc.close();
+  await new Promise(r => { const t = setTimeout(r, 4000), ok = () => { clearTimeout(t); r(); }; doc.readyState === "complete" ? ok() : win.addEventListener("load", ok, { once: true }); });
+  await Promise.race([doc.fonts?.ready, new Promise(r => setTimeout(r, 1500))]);
+  // 다른 페이지로 가는 링크는 시연이 직접 바꿔 띄우므로, 화면 안에서는 넘어가지 않게 막아요
+  doc.addEventListener("click", e => { const a = e.target.closest?.("a"); if (a && !(a.getAttribute("href") || "").startsWith("#")) e.preventDefault(); }, true);
+  f.classList.add("on"); if (old) setTimeout(() => old.remove(), 450);
+}
+/* 사이트를 1280 너비로 그린 뒤 화면에 맞게 키워요. 뒤에서도 잘 보여요 */
+function fit() { if (!frame) return; const w = stage.clientWidth, h = stage.clientHeight; Z = w / 1280; frame.style.width = "1280px"; frame.style.height = h / Z + "px"; frame.style.transform = `scale(${Z})`; }
+addEventListener("resize", fit);
+
+/* ---------- 마우스 ---------- */
+const el = (sel, text) => { const list = [...doc.querySelectorAll(sel)].filter(x => !text || x.textContent.includes(text)); return list[list.length - 1]; };
+async function find(sel, text) { for (let i = 0; i < 60; i++) { const x = el(sel, text); if (x && x.getClientRects().length) return x; await wait(100); } throw new Error("찾지 못함: " + sel + " " + (text || "")); }
+const put = (x, y) => cur.style.transform = `translate(${x - 7}px,${y - 4}px)`;
+async function point(sel, text, hold = 350, at = .5) {
+  const x = await find(sel, text);
+  let r = x.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > win.innerHeight - 20) { x.scrollIntoView({ block: "center", behavior: "smooth" }); await wait(700); r = x.getBoundingClientRect(); }
+  const px = (r.left + r.width * at) * Z, py = (r.top + r.height / 2) * Z;
+  put(px, py); await wait(950 + hold);
+  return { x, px, py };
+}
+async function circle(px, py, ms = 900) {
+  const c = document.createElement("div"); c.className = "ring"; c.style.left = px + "px"; c.style.top = py + "px";
+  stage.insertBefore(c, cur);
+  try { await wait(ms); } finally { c.remove(); }
+}
+async function press(sel, text, ms = 800) { const p = await point(sel, text); await circle(p.px, p.py, ms); p.x.click(); await wait(350); }
+
+/* ---------- 시연 순서: PPT 4~7장과 같아요 ---------- */
+const head = (tag, ttl) => { $("tag").textContent = tag; $("ttl").textContent = ttl; };
+const say = t => $("say").textContent = t;
+const SCENES = [
+  async () => { // 4장
+    head("시연 ①", "오늘의 추천"); say("첫 화면에서 '오늘의 찻집 추천'에 들어가요.");
+    await open("index.html"); await wait(1500);
+    await press("a.pick", "오늘의 찻집 추천", 1200);
+    say("간단한 질문에 답을 고르면,"); await wait(700);
+    for (const i of [0, 1, 2, 3, 4, 5]) { const p = await point(`#tQ${i} .pills label:first-child`, "", 0); p.x.click(); await wait(200); }
+    await press("#tGo");
+    say("오늘 문 여는 찻집 가운데 나에게 맞는 곳을 추천해 줘요."); await point("#tBody .picks > *", "", 0, .7);
+    await wait(3500);
+  },
+  async () => { // 5장
+    head("시연 ②", "차 도우미"); say("이번에는 차 도우미에게 내 상황을 골라 줄게요.");
+    await open("chat.html", true); await wait(1200);
+    await press(".quick button", "코스 고르기 시작");
+    for (const [b, t] of [["버스·택시", "버스로,"], ["1~2시간", "버스로, 두 시간 안쪽,"], ["혼자", "버스로, 두 시간 안쪽, 혼자,"], ["제주시내", "버스로, 두 시간 안쪽, 혼자, 제주시내."]]) { say(t); await press(".quick button", b, 700); }
+    say("맞는 찻집과 추천한 이유를 알려 줘요.");
+    await point(".course .ccard", "", 0, .85); await wait(3500);
+  },
+  async () => { // 6장
+    head("시연 ③", "내 추천 기록"); say("로그인하면 추천받은 결과가 내 추천 기록에 남아요.");
+    if (!doc?.querySelector(".course")) { // 건너뛰어 왔으면 추천 카드부터 빠르게 만들어 둬요
+      await open("chat.html", true);
+      for (const b of ["코스 고르기 시작", "버스·택시", "1~2시간", "혼자", "제주시내"]) { (await find(".quick button", b)).click(); await wait(60); }
+    }
+    await press(".acct-btn", "", 1300);
+    await point(".recs button", "", 0, .85); say("나만 볼 수 있어요. (화면은 시연용 예시 계정이에요)"); await wait(3500);
+  },
+  async () => { // 7장
+    head("시연 ④", "안드로이드 앱"); say("같은 서비스를 안드로이드 앱으로도 쓸 수 있어요.");
+    await open("app.html"); await wait(1000);
+    const p = await point("#dl"); await circle(p.px, p.py, 2200); // 시연에서는 파일을 받지 않아요
+    say("QR 코드를 휴대폰으로 찍으면 바로 받을 수 있어요."); await point(".qr img", "", 0); await wait(3500);
+  }
+];
+async function play() {
+  const mine = ++run; paused = skip = false; $("end").hidden = true; cur.style.opacity = 1; state();
+  put(stage.clientWidth * .6, stage.clientHeight * .6);
+  for (const scene of SCENES) {
+    try { await scene(); }
+    catch (e) { if (e instanceof Stop || mine !== run) return; if (!(e instanceof Skip)) { console.error(e); say("이 화면을 보여 주지 못해서 다음으로 넘어가요."); await wait(1500).catch(() => {}); } }
+    if (mine !== run) return;
+    skip = false;
+  }
+  $("end").hidden = false; cur.style.opacity = 0; head("시연 끝", ""); say("");
+}
+const state = () => $("keys").innerHTML = paused ? "<b>멈춤</b> · 스페이스로 계속<br>→ 다음 시연" : "스페이스: 멈춤 / 계속<br>→ 다음 시연";
+const pause = () => { if ($("end").hidden) { paused = !paused; state(); } };
+$("again").onclick = play; $("shield").onclick = pause;
+addEventListener("keydown", e => {
+  if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); if (!e.repeat) pause(); }
+  if (e.key === "ArrowRight" && !e.repeat && $("end").hidden) { skip = true; paused = false; state(); }
+});
+play();
+</script>
+</body>
+</html>
