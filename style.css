@@ -193,6 +193,7 @@ legend{font:700 21px/1.4 var(--serif);padding:0;margin-bottom:10px}
 .acct-in{display:flex;flex-direction:column;gap:12px;padding:26px 24px 22px}
 .acct h2{font:700 23px/1.35 var(--serif);margin:0 0 4px}
 .acct .way{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;padding:16px 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
+.acct .move-new{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--gold);border-radius:8px;background:#fbf6e9}.acct .move-new p{margin:0;font-size:14px;line-height:1.55}.acct .move-new a{font-weight:700;color:var(--sea);word-break:break-all}.acct .move-new a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .acct .way b{font-size:17px}.acct .way span{color:var(--soft);font-size:14px}
 .acct .way.main{background:var(--sea);border-color:var(--sea);color:var(--paper)}.acct .way.main span{color:#d8e0dc}
 .acct .way:focus-visible,.acct .tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}

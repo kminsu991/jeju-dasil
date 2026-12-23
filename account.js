@@ -149,6 +149,8 @@
     view = v;
     if (v === "choose") {
       dlg.innerHTML = `<div class="acct-in"><h2 id="acctTitle">${T("제주다실을 어떻게 쓸까요?", "How would you like to use Jeju Dasil?")}</h2>
+        <div class="move-new"><p>${T("전국 지도가 있는 새로운 페이지가 업데이트되었습니다. 새 페이지로 넘어가시겠습니까? 아이디와 비밀번호는 그대로 넘어갑니다.", "A new page with a nationwide map is now available. Would you like to go to the new page? Your ID and password carry over.", "带有全国地图的新页面已上线。要前往新页面吗？账号和密码可以照常使用。", "全国地図のある新しいページができました。新しいページに移りますか？IDとパスワードはそのまま使えます。")}</p>
+          <a href="https://kminsu991.github.io/dasil-map/">https://kminsu991.github.io/dasil-map/</a></div>
         <button type="button" class="way" id="aGuest"><b>${T("로그인 없이 쓰기", "Use without logging in")}</b><span>${T("지금처럼 바로 써요. 기록은 남기지 않아요.", "Start right away. Nothing is saved.")}</span></button>
         <button type="button" class="way main" id="aLogin"><b>${T("로그인하고 쓰기", "Log in and use")}</b><span>${T("AI 차 추천 도우미에서 받은 코스를 내 추천 기록에 남겨요.", "Your AI tea helper courses are saved.")}</span></button></div>`;
       dlg.querySelector("#aGuest").onclick = () => { store("guest"); dlg.close(); };
